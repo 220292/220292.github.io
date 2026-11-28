@@ -1,0 +1,2445 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bài 14: Thiết kế bài thuyết trình | Công nghệ số và Ứng dụng - TVU</title>
+  <!-- Google Fonts: Be Vietnam Pro & Inter (kèm system-ui dự phòng) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            tvu: {
+              heading: '#0B2D6B',
+              body: '#1E3A8A',
+              accent: '#2563EB',
+              accentHover: '#1D4ED8',
+              soft: '#F4F8FD',
+              border: '#DBEAFE',
+              muted: '#475569'
+            }
+          },
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', '"Inter"', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       BIẾN MÀU & CỠ CHỮ ĐỘNG PHỤC VỤ TRÌNH CHIẾU LỚP HỌC (A-, A, A+)
+       ========================================================================= */
+    :root {
+      --base-font-size: 16px;
+    }
+
+    html {
+      font-size: var(--base-font-size);
+      font-family: "Be Vietnam Pro", "Inter", system-ui, -apple-system, sans-serif;
+      color: #1E3A8A;
+      background-color: #FFFFFF;
+    }
+
+    /* Thanh cuộn tinh tế tông xanh */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F4F8FD;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #BFDBFE;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #60A5FA;
+    }
+
+    /* Đường dẫn Ribbon PowerPoint (Badge chuẩn sư phạm) */
+    .ribbon-path {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: #0B2D6B;
+      padding: 0.25rem 0.65rem;
+      border-radius: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      vertical-align: middle;
+    }
+    .ribbon-step {
+      background: #FFFFFF;
+      border: 1px solid #93C5FD;
+      color: #1D4ED8;
+      padding: 0.1rem 0.45rem;
+      border-radius: 0.35rem;
+      font-weight: 700;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.08);
+    }
+    .ribbon-arrow {
+      color: #60A5FA;
+      font-weight: 700;
+    }
+
+    /* Hiệu ứng nổi bật khi Slide Master đồng bộ xuống Slide con */
+    @keyframes masterPulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); transform: scale(1); }
+      50% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); transform: scale(1.015); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); transform: scale(1); }
+    }
+    .sync-pulse {
+      animation: masterPulse 0.55s ease-out;
+    }
+
+    /* Tỷ lệ khung hình chuẩn 16:9 cho các slide mô phỏng */
+    .slide-ratio {
+      aspect-ratio: 16 / 9;
+    }
+
+    /* Ô giữ chỗ (Placeholder) kiểu PowerPoint */
+    .ppt-placeholder {
+      border: 1.5px dashed #93C5FD;
+      transition: all 0.25s ease;
+    }
+    .ppt-placeholder:focus {
+      outline: none;
+      border: 1.5px solid #2563EB;
+      background-color: rgba(239, 246, 255, 0.55);
+    }
+
+    /* Nền Pattern cho mô phỏng 14.3.2 */
+    .pattern-stripes {
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(37, 99, 235, 0.12),
+        rgba(37, 99, 235, 0.12) 10px,
+        #FFFFFF 10px,
+        #FFFFFF 20px
+      );
+    }
+    .pattern-dots {
+      background-color: #F8FAFC;
+      background-image: radial-gradient(#93C5FD 2px, transparent 2px);
+      background-size: 18px 18px;
+    }
+    .pattern-grid {
+      background-color: #FFFFFF;
+      background-image:
+        linear-gradient(to right, rgba(37, 99, 235, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(37, 99, 235, 0.12) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    /* Đường gạch chéo khi ẩn Slide */
+    .hidden-slide-badge {
+      position: relative;
+      display: inline-block;
+    }
+    .hidden-slide-badge::after {
+      content: "";
+      position: absolute;
+      left: -3px;
+      right: -3px;
+      top: 50%;
+      height: 2px;
+      background: #DC2626;
+      transform: rotate(-32deg);
+    }
+
+    /* Menu ngữ cảnh chuột phải trên thumbnail */
+    #pptContextMenu {
+      z-index: 60;
+      min-width: 190px;
+    }
+
+    /* Sidebar active link */
+    .nav-item.active {
+      background-color: #EFF6FF;
+      color: #1D4ED8;
+      border-left: 4px solid #2563EB;
+      font-weight: 700;
+    }
+  </style>
+</head>
+
+<body class="bg-white text-tvu-body antialiased selection:bg-blue-100 selection:text-tvu-heading">
+
+  <!-- =========================================================================
+       THÔNG BÁO TOAST (KHÔNG DÙNG alert/confirm)
+       ========================================================================= -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =========================================================================
+       THANH HEADER CỐ ĐỊNH TRÊN CÙNG (TÊN HỌC PHẦN, A-/A/A+, TIẾN ĐỘ BÀI HỌC)
+       ========================================================================= -->
+  <header class="fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-b border-tvu-border shadow-sm">
+    <div class="max-w-[1440px] mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <!-- Nút mở sidebar mobile + Thương hiệu học phần -->
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="mobileMenuBtn" type="button" aria-label="Mở mục lục bài giảng"
+          class="lg:hidden p-2 rounded-lg border border-tvu-border text-tvu-heading hover:bg-tvu-soft transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <div class="w-10 h-10 rounded-xl bg-tvu-heading text-white flex items-center justify-center shrink-0 shadow-sm">
+          <!-- Icon Slide Học Thuật -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="12" rx="2" />
+            <path stroke-linecap="round" d="M8 20h8M12 16v4M7 8h5M7 11h10" />
+          </svg>
+        </div>
+
+        <div class="truncate">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 leading-tight truncate">
+            ĐH Trà Vinh · Trường Kỹ thuật &amp; Công nghệ
+          </p>
+          <h1 class="text-sm sm:text-base font-extrabold text-tvu-heading truncate">
+            Công nghệ số và Ứng dụng <span class="hidden sm:inline font-medium text-blue-500">— Bài 14: Thiết kế bài thuyết trình</span>
+          </h1>
+        </div>
+      </div>
+
+      <!-- Điều chỉnh cỡ chữ chiếu lớp học + Tiến độ -->
+      <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+        <div class="hidden md:flex items-center gap-2 text-xs font-semibold text-tvu-heading bg-tvu-soft px-3 py-1.5 rounded-lg border border-tvu-border">
+          <span>Tiến độ:</span>
+          <span id="progressPercentText" class="text-tvu-accent font-bold">0%</span>
+        </div>
+
+        <div class="flex items-center bg-tvu-soft border border-tvu-border rounded-lg p-1" role="group" aria-label="Điều chỉnh cỡ chữ">
+          <button type="button" onclick="setFontSize(14)" id="btnFontSm"
+            class="px-2.5 py-1 text-xs font-bold rounded-md text-tvu-heading hover:bg-white transition" title="Cỡ chữ nhỏ">A-</button>
+          <button type="button" onclick="setFontSize(16)" id="btnFontMd"
+            class="px-2.5 py-1 text-xs font-bold rounded-md bg-tvu-accent text-white shadow-sm transition" title="Cỡ chữ chuẩn">A</button>
+          <button type="button" onclick="setFontSize(19)" id="btnFontLg"
+            class="px-2.5 py-1 text-xs font-bold rounded-md text-tvu-heading hover:bg-white transition" title="Cỡ chữ lớn (chiếu máy chiếu)">A+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thanh tiến độ bài học mỏng chạy dọc đáy header -->
+    <div class="w-full h-1 bg-blue-50">
+      <div id="readingProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-tvu-heading transition-all duration-150" style="width: 0%;"></div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       LỚP PHỦ OVERLAY CHO SIDEBAR MOBILE
+       ========================================================================= -->
+  <div id="sidebarOverlay" class="fixed inset-0 bg-blue-950/30 backdrop-blur-[1px] z-30 hidden lg:hidden"></div>
+
+  <!-- =========================================================================
+       BỐ CỤC CHÍNH: SIDEBAR TRÁI + NỘI DUNG BÀI GIẢNG BÊN PHẢI
+       ========================================================================= -->
+  <div class="max-w-[1440px] mx-auto pt-16 flex min-h-screen">
+
+    <!-- SIDEBAR ĐIỀU HƯỚNG -->
+    <aside id="sidebar"
+      class="fixed lg:sticky top-16 left-0 z-30 w-72 h-[calc(100vh-4rem)] bg-white border-r border-tvu-border overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out flex flex-col justify-between p-4">
+      <div>
+        <div class="px-3 py-2 mb-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-blue-500">Mục lục bài giảng</p>
+        </div>
+        <nav class="space-y-1 text-sm" id="sidebarNav">
+          <a href="#sec-overview" class="nav-item active flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-tvu-heading hover:bg-tvu-soft transition">
+            <span class="w-6 h-6 rounded-md bg-blue-100 text-tvu-accent text-xs font-bold flex items-center justify-center shrink-0">0</span>
+            <span>Tổng quan &amp; Mục tiêu</span>
+          </a>
+          <a href="#sec-14-1" class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-tvu-heading hover:bg-tvu-soft transition">
+            <span class="w-6 h-6 rounded-md bg-blue-100 text-tvu-accent text-xs font-bold flex items-center justify-center shrink-0">1</span>
+            <span>14.1 Thiết kế hiệu quả</span>
+          </a>
+          <a href="#sec-14-2" class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-tvu-heading hover:bg-tvu-soft transition">
+            <span class="w-6 h-6 rounded-md bg-blue-100 text-tvu-accent text-xs font-bold flex items-center justify-center shrink-0">2</span>
+            <span>14.2 Thao tác trên Slide</span>
+          </a>
+          <div class="pl-9 space-y-1 text-xs text-blue-700/80 py-0.5">
+            <a href="#sub-14-2-sim" class="block py-1 hover:text-tvu-accent transition">↳ Giả lập Mini-PowerPoint</a>
+          </div>
+          <a href="#sec-14-3" class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-tvu-heading hover:bg-tvu-soft transition">
+            <span class="w-6 h-6 rounded-md bg-blue-100 text-tvu-accent text-xs font-bold flex items-center justify-center shrink-0">3</span>
+            <span>14.3 Định dạng &amp; Master</span>
+          </a>
+          <div class="pl-9 space-y-1 text-xs text-blue-700/80 py-0.5">
+            <a href="#sub-14-3-1" class="block py-1 hover:text-tvu-accent transition">↳ 14.3.1 Themes &amp; Variants</a>
+            <a href="#sub-14-3-2" class="block py-1 hover:text-tvu-accent transition">↳ 14.3.2 Format Background</a>
+            <a href="#sub-14-3-3" class="block py-1 hover:text-tvu-accent transition">↳ 14.3.3 Header &amp; Footer</a>
+            <a href="#sub-14-3-4" class="block py-1 hover:text-tvu-accent transition">↳ 14.3.4 Slide Master</a>
+          </div>
+          <a href="#sec-quiz" class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-tvu-heading hover:bg-tvu-soft transition">
+            <span class="w-6 h-6 rounded-md bg-blue-100 text-tvu-accent text-xs font-bold flex items-center justify-center shrink-0">4</span>
+            <span>Kiểm tra nhanh (5 câu)</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Thẻ thông tin Giảng viên cuối sidebar -->
+      <div class="mt-6 p-3.5 rounded-xl bg-tvu-soft border border-tvu-border text-xs">
+        <p class="font-bold text-tvu-heading mb-1">Thông tin học phần</p>
+        <p class="text-tvu-body"><strong>Chương 4:</strong> Sáng tạo nội dung số</p>
+        <p class="text-tvu-body"><strong>Giảng viên:</strong> Trần Anh Thảo</p>
+        <p class="text-blue-600 mt-1.5 font-medium">💡 Mẹo: Nhấn A+ trên thanh công cụ để phóng to khi trình chiếu.</p>
+      </div>
+    </aside>
+
+    <!-- VÙNG NỘI DUNG CHÍNH -->
+    <main class="flex-1 min-w-0 px-4 sm:px-8 lg:px-10 py-8 space-y-14 max-w-5xl mx-auto">
+
+      <!-- =====================================================================
+           PHẦN 0: BÌA & MỤC TIÊU BÀI HỌC
+           ===================================================================== -->
+      <section id="sec-overview" class="scroll-mt-24">
+        <div class="rounded-2xl bg-gradient-to-br from-white via-tvu-soft to-blue-50 border border-tvu-border p-6 sm:p-10 shadow-sm relative overflow-hidden">
+          <!-- Hoa văn hình học nhẹ ở góc -->
+          <div class="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-blue-100/60 pointer-events-none"></div>
+          <div class="absolute -bottom-16 right-16 w-36 h-36 rounded-full bg-blue-200/30 pointer-events-none"></div>
+
+          <div class="relative z-10">
+            <div class="flex flex-wrap items-center gap-2 mb-4">
+              <span class="px-3 py-1 rounded-full bg-tvu-heading text-white text-xs font-bold tracking-wide">
+                ĐẠI HỌC TRÀ VINH
+              </span>
+              <span class="px-3 py-1 rounded-full bg-white border border-tvu-border text-tvu-accent text-xs font-bold">
+                Trường Kỹ thuật và Công nghệ
+              </span>
+              <span class="px-3 py-1 rounded-full bg-blue-100 text-tvu-heading text-xs font-semibold">
+                GV: Trần Anh Thảo
+              </span>
+            </div>
+
+            <p class="text-sm font-bold uppercase tracking-widest text-tvu-accent mb-1">
+              Học phần: Công nghệ số và Ứng dụng · Chương 4: Sáng tạo nội dung số
+            </p>
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-tvu-heading leading-tight mb-4">
+              BÀI 14: THIẾT KẾ BÀI THUYẾT TRÌNH (Buổi 1)
+            </h2>
+            <p class="text-tvu-body leading-relaxed max-w-3xl mb-6">
+              Bài giảng giúp sinh viên nắm vững nguyên tắc thiết kế slide trực quan, thực hành thành thạo các thao tác quản lý trang chiếu, định dạng giao diện chuyên nghiệp và đồng bộ toàn bài với <strong>Slide Master</strong> trên Microsoft PowerPoint.
+            </p>
+
+            <!-- Lộ trình 6 mục của Bài 14 -->
+            <div class="bg-white rounded-xl border border-tvu-border p-5 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-tvu-heading">
+                  Cấu trúc nội dung Bài 14 (6 mục)
+                </h3>
+                <span class="text-xs font-semibold text-tvu-accent bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200">
+                  Trọng tâm buổi học hôm nay: 14.1 · 14.2 · 14.3
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+                <a href="#sec-14-1" class="group p-3 rounded-xl bg-blue-50/70 border-2 border-tvu-accent hover:bg-blue-100/70 transition">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-extrabold text-tvu-accent">14.1</span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-tvu-accent text-white">Học hôm nay</span>
+                  </div>
+                  <p class="font-semibold text-tvu-heading group-hover:underline">Hình thức trình bày &amp; Cách thiết kế</p>
+                </a>
+
+                <a href="#sec-14-2" class="group p-3 rounded-xl bg-blue-50/70 border-2 border-tvu-accent hover:bg-blue-100/70 transition">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-extrabold text-tvu-accent">14.2</span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-tvu-accent text-white">Học hôm nay</span>
+                  </div>
+                  <p class="font-semibold text-tvu-heading group-hover:underline">Một số thao tác trên trang thuyết trình</p>
+                </a>
+
+                <a href="#sec-14-3" class="group p-3 rounded-xl bg-blue-50/70 border-2 border-tvu-accent hover:bg-blue-100/70 transition">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-extrabold text-tvu-accent">14.3</span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-tvu-accent text-white">Học hôm nay</span>
+                  </div>
+                  <p class="font-semibold text-tvu-heading group-hover:underline">Cập nhật, định dạng trang thuyết trình</p>
+                </a>
+
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 opacity-80">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-bold text-slate-500">14.4</span>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-200 text-slate-600">Buổi sau</span>
+                  </div>
+                  <p class="font-medium text-slate-600">Thao tác với các đối tượng đồ họa</p>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 opacity-80">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-bold text-slate-500">14.5</span>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-200 text-slate-600">Buổi sau</span>
+                  </div>
+                  <p class="font-medium text-slate-600">Tạo liên kết &amp; Nút lệnh điều khiển</p>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 opacity-80">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-bold text-slate-500">14.6</span>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-200 text-slate-600">Buổi sau</span>
+                  </div>
+                  <p class="font-medium text-slate-600">Chuẩn bị trình chiếu &amp; In bài thuyết trình</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           PHẦN 14.1: HÌNH THỨC TRÌNH BÀY VÀ CÁCH THIẾT KẾ BÀI THUYẾT TRÌNH
+           ===================================================================== -->
+      <section id="sec-14-1" class="scroll-mt-24 space-y-6">
+        <div class="flex items-center gap-3 border-b-2 border-tvu-border pb-3">
+          <span class="px-3 py-1 rounded-lg bg-tvu-heading text-white font-extrabold text-sm">14.1</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-tvu-heading">
+            Hình thức trình bày và cách thiết kế bài thuyết trình
+          </h2>
+        </div>
+
+        <!-- Kiến thức 14.1.1 & 14.1.2 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- 14.1.1 -->
+          <div class="bg-tvu-soft rounded-2xl border border-tvu-border p-5 space-y-3">
+            <h3 class="text-lg font-bold text-tvu-heading flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-tvu-accent"></span>
+              14.1.1. Hình thức trình bày
+            </h3>
+            <p class="text-sm leading-relaxed">
+              Quyết định cách nội dung hiển thị từ bố cục, màu sắc đến phong cách thiết kế, giúp bài thuyết trình trực quan và dễ tiếp cận:
+            </p>
+            <ul class="space-y-2 text-sm">
+              <li class="flex items-start gap-2">
+                <span class="text-tvu-accent font-bold mt-0.5">•</span>
+                <span>Mở MS PowerPoint, tạo bài thuyết trình mới hoặc mở tệp hiện có.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-tvu-accent font-bold mt-0.5">•</span>
+                <span>Chọn chủ đề mẫu tại <span class="ribbon-path"><span class="ribbon-step">Design</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Themes</span></span>.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-tvu-accent font-bold mt-0.5">•</span>
+                <span>Tùy chỉnh màu sắc, phông chữ, hiệu ứng tại <span class="ribbon-path"><span class="ribbon-step">Design</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Variants</span></span>.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-tvu-accent font-bold mt-0.5">•</span>
+                <span>Phông chữ rõ ràng (<strong>Arial, Calibri</strong>); cỡ chữ tối thiểu <strong>24pt</strong> cho tiêu đề và <strong>18pt</strong> cho nội dung.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-tvu-accent font-bold mt-0.5">•</span>
+                <span>Bố cục đơn giản, dùng <strong>không quá 3 màu chính</strong> và đảm bảo độ tương phản cao giữa chữ và nền.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- 14.1.2 -->
+          <div class="bg-tvu-soft rounded-2xl border border-tvu-border p-5 space-y-3">
+            <h3 class="text-lg font-bold text-tvu-heading flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-tvu-accent"></span>
+              14.1.2. Cách thiết kế bài thuyết trình hiệu quả
+            </h3>
+            <p class="text-sm leading-relaxed">
+              Cần kết hợp thiết kế đẹp với cách trình bày nội dung logic, ngắn gọn và thu hút khán giả:
+            </p>
+            <ul class="space-y-2 text-sm">
+              <li class="flex items-start gap-2">
+                <span class="text-tvu-accent font-bold mt-0.5">•</span>
+                <span>Sắp xếp theo cấu trúc 3 phần rõ ràng: <strong>Giới thiệu → Nội dung chính → Kết luận</strong>.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-tvu-accent font-bold mt-0.5">•</span>
+                <span>Mỗi slide chỉ nên chứa <strong>3 – 5 ý chính</strong>, dùng gạch đầu dòng ngắn gọn.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-tvu-accent font-bold mt-0.5">•</span>
+                <span>Ưu tiên <strong>hình ảnh, biểu đồ</strong> thay vì đoạn văn bản dài đặc chữ.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-tvu-accent font-bold mt-0.5">•</span>
+                <span>Tránh lạm dụng hiệu ứng chuyển tiếp; chọn hiệu ứng đơn giản, tinh tế.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-tvu-accent font-bold mt-0.5">•</span>
+                <span>Luyện tập trình bày trước, giữ thời lượng mỗi slide khoảng <strong>1 – 2 phút</strong>.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- MÔ PHỎNG TƯƠNG TÁC 14.1: SO SÁNH SLIDE LỖI VS SLIDE CHUẨN + THỬ NGHIỆM CỠ CHỮ -->
+        <div class="rounded-2xl border-2 border-tvu-border bg-white shadow-sm overflow-hidden">
+          <div class="bg-tvu-heading text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-blue-500 text-xs font-bold uppercase">Mô phỏng 14.1</span>
+              <h3 class="font-bold text-sm sm:text-base">So sánh Slide Chưa Đạt Chuẩn vs. Slide Đạt Chuẩn</h3>
+            </div>
+            <div class="flex bg-blue-900/70 p-1 rounded-lg gap-1">
+              <button type="button" id="btnBadSlide" onclick="switchCompareSlide('bad')"
+                class="px-3 py-1.5 rounded-md text-xs font-bold transition bg-red-500 text-white shadow">
+                ✕ Slide chưa đạt chuẩn
+              </button>
+              <button type="button" id="btnGoodSlide" onclick="switchCompareSlide('good')"
+                class="px-3 py-1.5 rounded-md text-xs font-bold transition text-blue-100 hover:bg-blue-800">
+                ✓ Slide đạt chuẩn
+              </button>
+            </div>
+          </div>
+
+          <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Khung Slide Mẫu -->
+            <div class="lg:col-span-8">
+              <!-- Slide Lỗi -->
+              <div id="compareBadSlide" class="slide-ratio w-full rounded-xl border-2 border-red-300 p-4 sm:p-5 overflow-hidden flex flex-col justify-between shadow-inner"
+                style="background: linear-gradient(135deg, #FEF08A 0%, #FBCFE8 50%, #A7F3D0 100%);">
+                <div>
+                  <h4 class="font-bold text-yellow-500 bg-purple-600/80 px-2 py-0.5 inline-block mb-2" style="font-size: 14px; font-family: 'Comic Sans MS', cursive;">
+                    BÁO CÁO TÌNH HÌNH SỬ DỤNG CÔNG NGHỆ SỐ TRONG GIÁO DỤC ĐẠI HỌC HIỆN NAY
+                  </h4>
+                  <p class="text-pink-700 leading-snug text-justify" style="font-size: 11px;">
+                    Trong bối cảnh cuộc cách mạng công nghiệp 4.0 đang diễn ra vô cùng mạnh mẽ trên toàn cầu, việc ứng dụng công nghệ số vào giảng dạy và học tập tại các trường đại học trở thành một xu thế tất yếu không thể đảo ngược. Sinh viên hiện nay không chỉ học qua sách giáo trình truyền thống mà còn tiếp cận kho học liệu số khổng lồ, các hệ thống quản lý học tập LMS, bài giảng điện tử tương tác, trí tuệ nhân tạo hỗ trợ nghiên cứu. Tuy nhiên nếu trình bày toàn bộ đoạn văn dài như thế này lên một slide thuyết trình với cỡ chữ 11pt-12pt, kết hợp nền loang lổ 5 màu sắc rực rỡ (vàng, hồng, tím, xanh lá, cam) thì khán giả ngồi phía dưới lớp học sẽ không thể đọc nổi, nhanh chóng mỏi mắt và mất hoàn toàn sự tập trung vào lời giảng của người thuyết trình...
+                  </p>
+                </div>
+                <div class="flex flex-wrap gap-1.5 pt-2">
+                  <span class="px-2 py-0.5 bg-red-600 text-white text-[10px] font-bold rounded">Lỗi: Chữ quá nhỏ (12pt)</span>
+                  <span class="px-2 py-0.5 bg-orange-600 text-white text-[10px] font-bold rounded">Lỗi: Quá nhiều chữ</span>
+                  <span class="px-2 py-0.5 bg-purple-700 text-white text-[10px] font-bold rounded">Lỗi: 5+ màu lòe loẹt, tương phản kém</span>
+                </div>
+              </div>
+
+              <!-- Slide Chuẩn -->
+              <div id="compareGoodSlide" class="hidden slide-ratio w-full rounded-xl border-2 border-blue-200 bg-white p-5 sm:p-7 flex flex-col justify-between shadow-sm relative overflow-hidden">
+                <div class="absolute top-0 left-0 right-0 h-2 bg-tvu-accent"></div>
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-blue-500 mb-1">Chuyển đổi số giáo dục</p>
+                  <h4 class="font-extrabold text-tvu-heading leading-tight mb-4" style="font-size: clamp(18px, 2.3vw, 26px);">
+                    Ứng dụng Công nghệ số trong Học tập
+                  </h4>
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                    <ul class="sm:col-span-7 space-y-2.5 text-tvu-body font-medium" style="font-size: clamp(13px, 1.45vw, 17px);">
+                      <li class="flex items-start gap-2">
+                        <span class="w-5 h-5 rounded-full bg-blue-100 text-tvu-accent text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                        <span><strong>Học liệu số:</strong> Tiếp cận bài giảng mọi lúc, mọi nơi.</span>
+                      </li>
+                      <li class="flex items-start gap-2">
+                        <span class="w-5 h-5 rounded-full bg-blue-100 text-tvu-accent text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                        <span><strong>Tương tác trực quan:</strong> Mô phỏng giúp hiểu sâu kiến thức.</span>
+                      </li>
+                      <li class="flex items-start gap-2">
+                        <span class="w-5 h-5 rounded-full bg-blue-100 text-tvu-accent text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                        <span><strong>Tăng hiệu quả:</strong> 85% sinh viên tiếp thu nhanh hơn.</span>
+                      </li>
+                    </ul>
+                    <!-- Biểu đồ cột SVG minh họa -->
+                    <div class="sm:col-span-5 bg-tvu-soft rounded-xl border border-tvu-border p-3">
+                      <p class="text-[11px] font-bold text-tvu-heading text-center mb-1">Mức độ hứng thú (%)</p>
+                      <svg viewBox="0 0 180 100" class="w-full h-auto">
+                        <line x1="20" y1="85" x2="170" y2="85" stroke="#93C5FD" stroke-width="1.5" />
+                        <!-- Cột 1 -->
+                        <rect x="35" y="50" width="28" height="35" rx="4" fill="#93C5FD" />
+                        <text x="49" y="45" text-anchor="middle" font-size="10" font-weight="700" fill="#1E3A8A">42%</text>
+                        <text x="49" y="96" text-anchor="middle" font-size="8.5" fill="#475569">Chữ dài</text>
+                        <!-- Cột 2 -->
+                        <rect x="105" y="16" width="28" height="69" rx="4" fill="#2563EB" />
+                        <text x="119" y="11" text-anchor="middle" font-size="10" font-weight="700" fill="#0B2D6B">85%</text>
+                        <text x="119" y="96" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0B2D6B">Trực quan</text>
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-blue-100 text-[11px] text-blue-600 font-semibold">
+                  <span>✓ Tiêu đề 28pt · Nội dung 20pt</span>
+                  <span>✓ 3 ý chính · 3 màu hài hòa · Có biểu đồ</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bộ kiểm tra cỡ chữ (Slider 12pt - 36pt) -->
+            <div class="lg:col-span-4 bg-tvu-soft rounded-xl border border-tvu-border p-4 space-y-4">
+              <div>
+                <h4 class="text-sm font-extrabold text-tvu-heading mb-1">Thử nghiệm ngưỡng cỡ chữ</h4>
+                <p class="text-xs text-blue-700">Kéo thanh trượt để kiểm tra chuẩn cỡ chữ PowerPoint khi chiếu trên lớp:</p>
+              </div>
+
+              <div>
+                <div class="flex justify-between items-center mb-1.5">
+                  <span class="text-xs font-bold text-tvu-heading">Cỡ chữ đang chọn:</span>
+                  <span id="fontTestValue" class="px-2.5 py-0.5 rounded-md bg-tvu-accent text-white text-sm font-extrabold">20pt</span>
+                </div>
+                <input id="fontTestSlider" type="range" min="12" max="36" value="20"
+                  class="w-full accent-blue-600 cursor-pointer" oninput="updateFontThreshold(this.value)" />
+                <div class="flex justify-between text-[11px] text-blue-600 font-semibold mt-1">
+                  <span>12pt</span>
+                  <span>18pt</span>
+                  <span>24pt</span>
+                  <span>36pt</span>
+                </div>
+              </div>
+
+              <!-- Khung hiển thị chữ thử nghiệm -->
+              <div class="bg-white rounded-lg border border-tvu-border p-3 min-h-[76px] flex items-center justify-center text-center overflow-hidden">
+                <p id="fontTestPreview" class="font-bold text-tvu-heading leading-tight transition-all" style="font-size: 20px;">
+                  Công nghệ số &amp; Ứng dụng
+                </p>
+              </div>
+
+              <!-- Báo xanh / đỏ theo ngưỡng 18pt và 24pt -->
+              <div class="space-y-2 text-xs font-semibold">
+                <div id="statusBodyFont" class="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800">
+                  <span>Nội dung (tối thiểu 18pt)</span>
+                  <span class="font-extrabold">✓ ĐẠT</span>
+                </div>
+                <div id="statusTitleFont" class="flex items-center justify-between px-3 py-2 rounded-lg bg-red-50 border border-red-300 text-red-700">
+                  <span>Tiêu đề (tối thiểu 24pt)</span>
+                  <span class="font-extrabold">✕ CHƯA ĐẠT</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           PHẦN 14.2: MỘT SỐ THAO TÁC TRÊN TRANG THUYẾT TRÌNH
+           ===================================================================== -->
+      <section id="sec-14-2" class="scroll-mt-24 space-y-6">
+        <div class="flex items-center gap-3 border-b-2 border-tvu-border pb-3">
+          <span class="px-3 py-1 rounded-lg bg-tvu-heading text-white font-extrabold text-sm">14.2</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-tvu-heading">
+            Một số thao tác trên trang thuyết trình
+          </h2>
+        </div>
+
+        <!-- Tóm tắt lý thuyết 6 thao tác 14.2.1 - 14.2.6 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+          <div class="bg-tvu-soft rounded-xl border border-tvu-border p-4 space-y-2">
+            <h3 class="font-extrabold text-tvu-heading">14.2.1. Soạn thảo nội dung</h3>
+            <p class="text-xs leading-relaxed">Nhấp trực tiếp vào ô giữ chỗ (<strong>Placeholder</strong>) để gõ. Hoặc chèn văn bản tự do bằng <strong>Text Box</strong>:</p>
+            <div class="ribbon-path"><span class="ribbon-step">Insert</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Text</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Text Box</span></div>
+            <p class="text-xs text-blue-700">Định dạng tương tự Word: <em>Font &amp; Size, Bullet &amp; Numbering, Paragraph, Line spacing</em>.</p>
+          </div>
+
+          <div class="bg-tvu-soft rounded-xl border border-tvu-border p-4 space-y-2">
+            <h3 class="font-extrabold text-tvu-heading">14.2.2. Thay đổi Slide Layout</h3>
+            <p class="text-xs leading-relaxed">Thiết lập bố cục cho từng slide (9 bố cục Office Theme: Title Slide, Two Content, Comparison, Blank...):</p>
+            <div class="ribbon-path"><span class="ribbon-step">Home</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Slides</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Layout</span></div>
+          </div>
+
+          <div class="bg-tvu-soft rounded-xl border border-tvu-border p-4 space-y-2">
+            <h3 class="font-extrabold text-tvu-heading">14.2.3. Thêm Slide mới</h3>
+            <p class="text-xs leading-relaxed">Dùng phím tắt <kbd class="px-1.5 py-0.5 bg-white border border-blue-300 rounded font-bold text-tvu-heading">Ctrl + M</kbd> hoặc:</p>
+            <div class="ribbon-path"><span class="ribbon-step">Home</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Slides</span><span class="ribbon-arrow">›</span><span class="ribbon-step">New Slide</span></div>
+            <p class="text-xs text-blue-700">Mở rộng: <em>Duplicate Selected Slides</em>, <em>Slides from Outline</em> (Word/Text), <em>Reuse Slides</em>.</p>
+          </div>
+
+          <div class="bg-tvu-soft rounded-xl border border-tvu-border p-4 space-y-2">
+            <h3 class="font-extrabold text-tvu-heading">14.2.4. Xóa Slide</h3>
+            <p class="text-xs leading-relaxed">Chọn slide cần xóa rồi nhấn phím <kbd class="px-1.5 py-0.5 bg-white border border-blue-300 rounded font-bold text-tvu-heading">Delete</kbd>, hoặc nhấp chuột phải vào slide thu nhỏ:</p>
+            <div class="ribbon-path"><span class="ribbon-step">Chuột phải</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Delete Slide</span></div>
+          </div>
+
+          <div class="bg-tvu-soft rounded-xl border border-tvu-border p-4 space-y-2">
+            <h3 class="font-extrabold text-tvu-heading">14.2.5. Ẩn Slide</h3>
+            <p class="text-xs leading-relaxed">Ẩn slide khi trình chiếu mà <strong>không cần xóa</strong> khỏi bài thuyết trình:</p>
+            <div class="ribbon-path"><span class="ribbon-step">Slide Show</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Hide Slide</span></div>
+            <p class="text-xs text-blue-700">Hoặc nhấp chuột phải vào slide &gt; <strong>Hide Slide</strong>.</p>
+          </div>
+
+          <div class="bg-tvu-soft rounded-xl border border-tvu-border p-4 space-y-2">
+            <h3 class="font-extrabold text-tvu-heading">14.2.6. Phục hồi Placeholder</h3>
+            <p class="text-xs leading-relaxed">Khôi phục kích cỡ, vị trí và định dạng các ô giữ chỗ về trạng thái mặc định ban đầu:</p>
+            <div class="ribbon-path"><span class="ribbon-step">Home</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Slides</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Reset</span></div>
+          </div>
+        </div>
+
+        <!-- MÔ PHỎNG TƯƠNG TÁC 14.2: TRÌNH GIẢ LẬP MINI-POWERPOINT -->
+        <div id="sub-14-2-sim" class="scroll-mt-24 rounded-2xl border-2 border-tvu-accent/40 bg-white shadow-md overflow-hidden">
+          <!-- Thanh tiêu đề Mini-PowerPoint -->
+          <div class="bg-tvu-heading text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2 py-0.5 rounded bg-blue-500 text-xs font-bold uppercase">Mô phỏng 14.2</span>
+              <span class="font-bold text-sm">Trình giả lập Mini-PowerPoint (Thực hành trực tiếp)</span>
+            </div>
+            <span class="text-xs text-blue-200">💡 Gõ trực tiếp lên slide · Nhấp chuột phải vào cột Slide bên trái để mở menu</span>
+          </div>
+
+          <!-- Thanh Tabs Ribbon (Home | Insert | Slide Show) -->
+          <div class="bg-blue-50 border-b border-tvu-border px-3 pt-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1" role="tablist">
+              <button type="button" onclick="switchRibbonTab('home')" id="tab-home"
+                class="px-4 py-2 text-xs sm:text-sm font-bold rounded-t-lg bg-white text-tvu-accent border-t border-l border-r border-tvu-border -mb-px">
+                Home
+              </button>
+              <button type="button" onclick="switchRibbonTab('insert')" id="tab-insert"
+                class="px-4 py-2 text-xs sm:text-sm font-bold rounded-t-lg text-tvu-heading hover:bg-white/60 transition">
+                Insert
+              </button>
+              <button type="button" onclick="switchRibbonTab('slideshow')" id="tab-slideshow"
+                class="px-4 py-2 text-xs sm:text-sm font-bold rounded-t-lg text-tvu-heading hover:bg-white/60 transition">
+                Slide Show
+              </button>
+            </div>
+            <div class="pb-1.5 flex items-center gap-2">
+              <button type="button" onclick="addNewSlide()" title="Phím tắt Ctrl + M"
+                class="px-2.5 py-1 rounded-md bg-white border border-blue-300 text-tvu-accent text-xs font-bold hover:bg-blue-600 hover:text-white transition">
+                + Ctrl + M
+              </button>
+              <button type="button" onclick="openSlideShowModal()"
+                class="px-3 py-1 rounded-md bg-tvu-accent text-white text-xs font-bold hover:bg-tvu-accentHover transition flex items-center gap-1 shadow-xs">
+                ▶ Chạy thử Slide Show
+              </button>
+            </div>
+          </div>
+
+          <!-- Nội dung thanh công cụ Ribbon -->
+          <div class="bg-white border-b border-tvu-border px-4 py-3 relative">
+            <!-- RIBBON: HOME -->
+            <div id="ribbon-home" class="flex flex-wrap items-center gap-3 text-xs">
+              <!-- Nhóm Slides -->
+              <div class="flex flex-wrap items-center gap-1.5 pr-3 border-r border-tvu-border relative">
+                <div class="relative">
+                  <div class="inline-flex rounded-lg border border-blue-200 overflow-hidden bg-tvu-soft">
+                    <button type="button" onclick="addNewSlide()" class="px-2.5 py-1.5 font-bold text-tvu-heading hover:bg-blue-100 transition flex items-center gap-1">
+                      <span class="text-tvu-accent font-extrabold">+</span> New Slide
+                    </button>
+                    <button type="button" onclick="toggleDropdown('newSlideDropdown')" class="px-1.5 py-1.5 border-l border-blue-200 text-tvu-accent hover:bg-blue-100" aria-label="Tùy chọn New Slide">▾</button>
+                  </div>
+                  <!-- Dropdown mở rộng New Slide -->
+                  <div id="newSlideDropdown" class="hidden absolute left-0 top-full mt-1.5 w-64 bg-white rounded-xl border border-tvu-border shadow-xl z-30 p-2 space-y-1">
+                    <button type="button" onclick="duplicateCurrentSlide(); closeAllDropdowns();"
+                      class="w-full text-left px-3 py-2 rounded-lg hover:bg-blue-50 text-tvu-heading font-semibold flex items-center justify-between">
+                      <span>Duplicate Selected Slides</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-tvu-accent">Nhân bản</span>
+                    </button>
+                    <button type="button" onclick="showToast('Slides from Outline: Nhập dàn ý tự động từ tập tin Word (.docx) hoặc Text (.txt) để tạo slide mới.'); closeAllDropdowns();"
+                      class="w-full text-left px-3 py-2 rounded-lg hover:bg-blue-50 text-tvu-body">
+                      <div class="font-semibold text-tvu-heading">Slides from Outline...</div>
+                      <div class="text-[11px] text-slate-500">Lấy nội dung từ tệp Word / Text</div>
+                    </button>
+                    <button type="button" onclick="showToast('Reuse Slides: Chèn lại các slide có sẵn từ một tệp PowerPoint khác vào bài hiện tại.'); closeAllDropdowns();"
+                      class="w-full text-left px-3 py-2 rounded-lg hover:bg-blue-50 text-tvu-body">
+                      <div class="font-semibold text-tvu-heading">Reuse Slides...</div>
+                      <div class="text-[11px] text-slate-500">Tái sử dụng slide từ tệp khác</div>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Dropdown Layout (9 bố cục Office Theme) -->
+                <div class="relative">
+                  <button type="button" onclick="toggleDropdown('layoutDropdown')"
+                    class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-tvu-soft font-bold text-tvu-heading hover:bg-blue-100 transition">
+                    ⊞ Layout ▾
+                  </button>
+                  <div id="layoutDropdown" class="hidden absolute left-0 top-full mt-1.5 w-[330px] sm:w-[390px] bg-white rounded-xl border border-tvu-border shadow-xl z-30 p-3">
+                    <p class="text-xs font-extrabold text-tvu-heading mb-2 px-1">Office Theme (Chọn 1 trong 9 bố cục)</p>
+                    <div id="layoutGrid" class="grid grid-cols-3 gap-2">
+                      <!-- Render bằng JS -->
+                    </div>
+                  </div>
+                </div>
+
+                <button type="button" onclick="messUpCurrentSlide()"
+                  class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 font-bold text-amber-800 hover:bg-amber-100 transition" title="Làm lệch vị trí và màu sắc placeholder để thử chức năng Reset">
+                  ⚡ Thử làm lệch
+                </button>
+
+                <button type="button" onclick="resetCurrentSlide()"
+                  class="px-2.5 py-1.5 rounded-lg border border-blue-300 bg-blue-50 font-bold text-tvu-accent hover:bg-tvu-accent hover:text-white transition" title="Phục hồi kích cỡ, vị trí và định dạng Placeholder">
+                  ↺ Reset
+                </button>
+
+                <button type="button" onclick="deleteCurrentSlide()"
+                  class="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 font-bold text-red-600 hover:bg-red-600 hover:text-white transition">
+                  ✕ Delete Slide
+                </button>
+              </div>
+
+              <!-- Nhóm Font & Paragraph -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select id="pptFontFamily" onchange="applySlideFormat('fontFamily', this.value)"
+                  class="px-2 py-1.5 rounded-lg border border-tvu-border bg-white text-tvu-heading font-semibold">
+                  <option value='"Be Vietnam Pro", sans-serif'>Calibri / Sans</option>
+                  <option value='Arial, sans-serif'>Arial</option>
+                  <option value='Georgia, serif'>Georgia (Serif)</option>
+                  <option value='"Courier New", monospace'>Courier New</option>
+                </select>
+
+                <select id="pptFontSize" onchange="applySlideFormat('fontSize', this.value)"
+                  class="px-2 py-1.5 rounded-lg border border-tvu-border bg-white text-tvu-heading font-semibold">
+                  <option value="14">14pt</option>
+                  <option value="18" selected>18pt</option>
+                  <option value="22">22pt</option>
+                  <option value="26">26pt</option>
+                </select>
+
+                <button type="button" onclick="cycleListStyle()" id="btnListStyle"
+                  class="px-2.5 py-1.5 rounded-lg border border-tvu-border bg-tvu-soft font-bold text-tvu-heading hover:bg-blue-100 transition" title="Chuyển đổi Bullet / Numbering">
+                  •≡ Bullet/Num
+                </button>
+
+                <select id="pptLineSpacing" onchange="applySlideFormat('lineHeight', this.value)"
+                  class="px-2 py-1.5 rounded-lg border border-tvu-border bg-white text-tvu-heading font-semibold" title="Giãn dòng (Line spacing)">
+                  <option value="1.2">Line: 1.0</option>
+                  <option value="1.6" selected>Line: 1.5</option>
+                  <option value="2.1">Line: 2.0</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- RIBBON: INSERT -->
+            <div id="ribbon-insert" class="hidden flex-wrap items-center gap-3 text-xs">
+              <button type="button" onclick="addTextBoxToSlide()"
+                class="px-3.5 py-2 rounded-lg bg-tvu-accent text-white font-bold hover:bg-tvu-accentHover transition shadow-xs flex items-center gap-1.5">
+                <span>[A]</span> Chèn Text Box mới vào Slide
+              </button>
+              <button type="button" onclick="clearTextBoxes()"
+                class="px-3 py-2 rounded-lg border border-tvu-border bg-tvu-soft text-tvu-heading font-semibold hover:bg-blue-100 transition">
+                Xóa các Text Box đã thêm
+              </button>
+              <span class="text-blue-700 font-medium">
+                Đường dẫn chuẩn: <span class="ribbon-path"><span class="ribbon-step">Insert</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Text</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Text Box</span></span>
+              </span>
+            </div>
+
+            <!-- RIBBON: SLIDE SHOW -->
+            <div id="ribbon-slideshow" class="hidden flex-wrap items-center gap-3 text-xs">
+              <button type="button" onclick="openSlideShowModal()"
+                class="px-3.5 py-2 rounded-lg bg-tvu-accent text-white font-bold hover:bg-tvu-accentHover transition shadow-xs">
+                ▶ From Beginning (Trình chiếu từ đầu)
+              </button>
+              <button type="button" onclick="toggleHideCurrentSlide()" id="btnHideSlideRibbon"
+                class="px-3.5 py-2 rounded-lg border border-blue-300 bg-tvu-soft text-tvu-heading font-bold hover:bg-blue-100 transition">
+                ⊘ Hide Slide (Ẩn / Hiện slide đang chọn)
+              </button>
+              <span class="text-blue-700 font-medium">
+                Slide bị ẩn sẽ có gạch chéo ở số thứ tự và tự động bỏ qua khi bấm <strong>Chạy thử Slide Show</strong>.
+              </span>
+            </div>
+          </div>
+
+          <!-- KHÔNG GIAN LÀM VIỆC: THUMBNAIL TRÁI + SLIDE CANVAS GIỮA -->
+          <div class="grid grid-cols-1 md:grid-cols-12 bg-slate-50 min-h-[380px]">
+            <!-- Cột Thumbnail bên trái -->
+            <div class="md:col-span-3 border-b md:border-b-0 md:border-r border-tvu-border bg-tvu-soft/80 p-3 flex md:flex-col gap-2.5 overflow-x-auto md:overflow-y-auto max-h-[430px]" id="pptThumbnails">
+              <!-- Render bằng JS -->
+            </div>
+
+            <!-- Vùng Slide Canvas ở giữa -->
+            <div class="md:col-span-9 p-4 sm:p-6 flex flex-col items-center justify-center">
+              <div class="w-full max-w-2xl">
+                <div class="flex items-center justify-between text-xs text-blue-700 font-semibold mb-2">
+                  <span id="pptSlideMeta">Slide 1 / 3 · Layout: Title Slide</span>
+                  <span id="pptHiddenIndicator" class="hidden px-2 py-0.5 rounded bg-red-100 text-red-700 font-bold">Đang ẩn (Hidden)</span>
+                </div>
+
+                <!-- Khung Slide 16:9 -->
+                <div id="pptCanvas"
+                  class="slide-ratio w-full bg-white rounded-xl border-2 border-blue-200 shadow-md p-5 sm:p-7 relative overflow-hidden flex flex-col justify-center transition-all">
+                  <!-- Render nội dung slide động bằng JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Menu ngữ cảnh chuột phải cho Thumbnail -->
+        <div id="pptContextMenu" class="hidden fixed bg-white rounded-xl border border-tvu-border shadow-2xl py-1.5 text-xs font-semibold text-tvu-heading">
+          <button type="button" onclick="ctxAction('new')" class="w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center gap-2"><span>➕</span> New Slide</button>
+          <button type="button" onclick="ctxAction('duplicate')" class="w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center gap-2"><span>❐</span> Duplicate Slide</button>
+          <button type="button" onclick="ctxAction('reset')" class="w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center gap-2"><span>↺</span> Reset Slide</button>
+          <button type="button" onclick="ctxAction('hide')" class="w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center gap-2"><span>⊘</span> Hide / Unhide Slide</button>
+          <div class="my-1 border-t border-tvu-border"></div>
+          <button type="button" onclick="ctxAction('delete')" class="w-full text-left px-3.5 py-2 hover:bg-red-50 text-red-600 flex items-center gap-2"><span>🗑</span> Delete Slide</button>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           PHẦN 14.3: CẬP NHẬT, ĐỊNH DẠNG TRANG THUYẾT TRÌNH
+           ===================================================================== -->
+      <section id="sec-14-3" class="scroll-mt-24 space-y-10">
+        <div class="flex items-center gap-3 border-b-2 border-tvu-border pb-3">
+          <span class="px-3 py-1 rounded-lg bg-tvu-heading text-white font-extrabold text-sm">14.3</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-tvu-heading">
+            Cập nhật, định dạng trang thuyết trình
+          </h2>
+        </div>
+
+        <!-- ===================================================================
+             14.3.1 CHỌN VÀ THAY ĐỔI MẪU ĐỊNH DẠNG (THEMES & VARIANTS)
+             =================================================================== -->
+        <div id="sub-14-3-1" class="scroll-mt-24 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-extrabold text-tvu-heading">14.3.1. Chọn và thay đổi mẫu định dạng (Themes)</h3>
+            <span class="ribbon-path"><span class="ribbon-step">Design</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Themes</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Variants</span></span>
+          </div>
+          <p class="text-sm leading-relaxed">
+            PowerPoint cung cấp sẵn các mẫu định dạng đồng bộ về màu sắc, phông chữ và hiệu ứng gọi là <strong>Theme</strong>. Sau khi chọn Theme, có thể tùy chỉnh sâu hơn bằng <strong>Variants</strong> (<em>Colors, Fonts, Effects</em>).
+          </p>
+
+          <!-- Mô phỏng 14.3.1 -->
+          <div class="rounded-2xl border border-tvu-border bg-tvu-soft p-5 space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <!-- Bộ điều khiển Themes & Variants -->
+              <div class="lg:col-span-5 space-y-4">
+                <div>
+                  <p class="text-xs font-extrabold uppercase text-tvu-heading mb-2">1. Chọn Theme (4 mẫu)</p>
+                  <div class="grid grid-cols-2 gap-2" id="themeButtons">
+                    <button type="button" onclick="setDemoTheme('academic')" data-theme="academic"
+                      class="theme-btn px-3 py-2 rounded-xl border-2 border-tvu-accent bg-white text-left text-xs font-bold text-tvu-heading shadow-xs">
+                      <span class="inline-block w-3 h-3 rounded-full bg-blue-600 mr-1.5"></span>Xanh Học Thuật
+                    </button>
+                    <button type="button" onclick="setDemoTheme('classic')" data-theme="classic"
+                      class="theme-btn px-3 py-2 rounded-xl border border-tvu-border bg-white text-left text-xs font-bold text-tvu-heading hover:border-blue-400">
+                      <span class="inline-block w-3 h-3 rounded-full bg-slate-700 mr-1.5"></span>Cổ Điển
+                    </button>
+                    <button type="button" onclick="setDemoTheme('modern')" data-theme="modern"
+                      class="theme-btn px-3 py-2 rounded-xl border border-tvu-border bg-white text-left text-xs font-bold text-tvu-heading hover:border-blue-400">
+                      <span class="inline-block w-3 h-3 rounded-full bg-cyan-500 mr-1.5"></span>Hiện Đại
+                    </button>
+                    <button type="button" onclick="setDemoTheme('minimal')" data-theme="minimal"
+                      class="theme-btn px-3 py-2 rounded-xl border border-tvu-border bg-white text-left text-xs font-bold text-tvu-heading hover:border-blue-400">
+                      <span class="inline-block w-3 h-3 rounded-full bg-indigo-400 mr-1.5"></span>Tối Giản
+                    </button>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-tvu-border p-3.5 space-y-3">
+                  <p class="text-xs font-extrabold uppercase text-tvu-heading">2. Tùy chỉnh Variants</p>
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-tvu-body">Colors:</span>
+                    <div class="flex gap-1.5">
+                      <button type="button" onclick="setDemoVariant('color', '#2563EB')" class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white ring-2 ring-blue-300" title="Xanh dương"></button>
+                      <button type="button" onclick="setDemoVariant('color', '#0D9488')" class="w-6 h-6 rounded-full bg-teal-600 border-2 border-white ring-1 ring-slate-300" title="Xanh ngọc"></button>
+                      <button type="button" onclick="setDemoVariant('color', '#4F46E5')" class="w-6 h-6 rounded-full bg-indigo-600 border-2 border-white ring-1 ring-slate-300" title="Chàm"></button>
+                      <button type="button" onclick="setDemoVariant('color', '#B45309')" class="w-6 h-6 rounded-full bg-amber-700 border-2 border-white ring-1 ring-slate-300" title="Nâu đồng"></button>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-tvu-body">Fonts:</span>
+                    <select onchange="setDemoVariant('font', this.value)" class="px-2 py-1 rounded-lg border border-tvu-border bg-tvu-soft font-semibold text-tvu-heading">
+                      <option value='"Be Vietnam Pro", sans-serif'>Sans-serif (Hiện đại)</option>
+                      <option value='Georgia, serif'>Serif (Trang trọng)</option>
+                      <option value='"Courier New", monospace'>Monospace (Kỹ thuật)</option>
+                    </select>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-tvu-body">Effects:</span>
+                    <div class="flex gap-1.5">
+                      <button type="button" onclick="setDemoVariant('effect', 'flat')" class="px-2.5 py-1 rounded-md border border-tvu-border bg-tvu-soft hover:bg-blue-100 font-semibold">Phẳng</button>
+                      <button type="button" onclick="setDemoVariant('effect', 'shadow')" class="px-2.5 py-1 rounded-md border border-tvu-border bg-tvu-soft hover:bg-blue-100 font-semibold">Đổ bóng</button>
+                      <button type="button" onclick="setDemoVariant('effect', 'glass')" class="px-2.5 py-1 rounded-md border border-tvu-border bg-tvu-soft hover:bg-blue-100 font-semibold">Nổi khối</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Slide xem trước Themes -->
+              <div class="lg:col-span-7">
+                <div id="themePreviewSlide" class="slide-ratio w-full rounded-xl border border-tvu-border bg-white p-6 flex flex-col justify-between relative overflow-hidden shadow-sm transition-all duration-300">
+                  <div id="themeDecorBar" class="absolute top-0 left-0 right-0 h-3 bg-blue-600 transition-all"></div>
+                  <div class="mt-2">
+                    <span id="themeTag" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700 mb-2">
+                      Theme: Xanh Học Thuật
+                    </span>
+                    <h4 id="themeTitle" class="text-xl sm:text-2xl font-extrabold text-tvu-heading mb-3 transition-all">
+                      Sáng tạo Nội dung Số
+                    </h4>
+                    <div id="themeCardBox" class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 transition-all">
+                      <ul class="text-xs sm:text-sm space-y-1.5 text-tvu-body font-medium">
+                        <li>• Đồng bộ màu sắc, phông chữ và bố cục toàn bài</li>
+                        <li>• Tùy biến linh hoạt qua nhóm lệnh Variants</li>
+                        <li>• Tăng tính chuyên nghiệp cho bài thuyết trình</li>
+                      </ul>
+                    </div>
+                  </div>
+                  <div class="flex justify-between items-center text-[11px] text-slate-500 font-semibold">
+                    <span>Trường Đại học Trà Vinh</span>
+                    <span>Design › Themes &amp; Variants</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================================================================
+             14.3.2 ĐỊNH DẠNG NỀN (FORMAT BACKGROUND)
+             =================================================================== -->
+        <div id="sub-14-3-2" class="scroll-mt-24 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-extrabold text-tvu-heading">14.3.2. Định dạng nền (Format Background)</h3>
+            <span class="ribbon-path"><span class="ribbon-step">Design</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Customize</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Format Background</span></span>
+          </div>
+          <p class="text-sm leading-relaxed">
+            Cho phép tùy biến nền slide bằng màu đơn (<strong>Solid fill</strong> + độ trong suốt <em>Transparency</em>), màu chuyển sắc (<strong>Gradient fill</strong>), hình ảnh/chất liệu (<strong>Picture or texture fill</strong>), hoa văn (<strong>Pattern fill</strong>) và ẩn họa tiết nền (<strong>Hide background graphics</strong>).
+          </p>
+
+          <!-- Mô phỏng 14.3.2 -->
+          <div class="rounded-2xl border border-tvu-border bg-white shadow-sm overflow-hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12">
+              <!-- Slide mẫu bên trái -->
+              <div class="lg:col-span-7 p-5 bg-tvu-soft/60 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-tvu-border">
+                <div id="bgPreviewSlide" class="slide-ratio w-full rounded-xl border-2 border-blue-200 relative overflow-hidden p-6 flex flex-col justify-center shadow-sm transition-all">
+                  <!-- Lớp màu/nền riêng để áp dụng Transparency chuẩn -->
+                  <div id="bgFillLayer" class="absolute inset-0 transition-all duration-300" style="background-color: #DBEAFE; opacity: 1;"></div>
+                  <!-- Họa tiết nền góc (có thể ẩn bằng Hide background graphics) -->
+                  <svg id="bgGraphicsLayer" class="absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-300" viewBox="0 0 400 225" preserveAspectRatio="none">
+                    <circle cx="370" cy="30" r="55" fill="rgba(37, 99, 235, 0.16)" />
+                    <path d="M0 190 Q110 165 210 205 T400 185 L400 225 L0 225 Z" fill="rgba(11, 45, 107, 0.12)" />
+                  </svg>
+                  <!-- Nội dung chữ trên slide -->
+                  <div class="relative z-10 bg-white/75 backdrop-blur-[2px] rounded-xl p-4 border border-white/80">
+                    <p class="text-xs font-bold uppercase text-tvu-accent mb-1">Xem trước định dạng nền</p>
+                    <h4 class="text-lg sm:text-xl font-extrabold text-tvu-heading mb-1">Định dạng Background cho Slide</h4>
+                    <p id="bgStatusText" class="text-xs text-tvu-body font-medium">Chế độ hiện tại: Solid fill (Transparency: 0%)</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bảng Format Background bên phải -->
+              <div class="lg:col-span-5 p-5 bg-white space-y-4 text-xs">
+                <div class="flex items-center justify-between border-b border-tvu-border pb-2">
+                  <span class="text-sm font-extrabold text-tvu-heading">Format Background</span>
+                  <span class="px-2 py-0.5 rounded bg-blue-50 text-tvu-accent font-bold">Fill</span>
+                </div>
+
+                <!-- 4 tùy chọn Radio -->
+                <div class="space-y-2.5 font-semibold text-tvu-heading">
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="bgFillType" value="solid" checked onchange="updateBgSim()" class="accent-blue-600 w-4 h-4" />
+                    <span>Solid fill (Màu đơn sắc)</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="bgFillType" value="gradient" onchange="updateBgSim()" class="accent-blue-600 w-4 h-4" />
+                    <span>Gradient fill (Chuyển sắc sáng - tối)</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="bgFillType" value="picture" onchange="updateBgSim()" class="accent-blue-600 w-4 h-4" />
+                    <span>Picture or texture fill (Hình ảnh / Chất liệu)</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="bgFillType" value="pattern" onchange="updateBgSim()" class="accent-blue-600 w-4 h-4" />
+                    <span>Pattern fill (Mẫu hoa văn sẵn có)</span>
+                  </label>
+                </div>
+
+                <!-- Tùy chọn phụ theo từng loại Fill -->
+                <div id="bgSubSolid" class="p-3 rounded-xl bg-tvu-soft border border-tvu-border space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-tvu-heading">Color:</span>
+                    <div class="flex gap-1.5">
+                      <button type="button" onclick="setBgSolidColor('#DBEAFE')" class="w-6 h-6 rounded-md bg-blue-100 border border-blue-400"></button>
+                      <button type="button" onclick="setBgSolidColor('#93C5FD')" class="w-6 h-6 rounded-md bg-blue-300 border border-blue-500"></button>
+                      <button type="button" onclick="setBgSolidColor('#E0E7FF')" class="w-6 h-6 rounded-md bg-indigo-100 border border-indigo-400"></button>
+                      <button type="button" onclick="setBgSolidColor('#CCFBF1')" class="w-6 h-6 rounded-md bg-teal-100 border border-teal-400"></button>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between mb-1">
+                      <span class="font-bold text-tvu-heading">Transparency:</span>
+                      <span id="bgTransVal" class="font-extrabold text-tvu-accent">0%</span>
+                    </div>
+                    <input id="bgTransSlider" type="range" min="0" max="100" value="0" oninput="updateBgSim()" class="w-full accent-blue-600 cursor-pointer" />
+                  </div>
+                </div>
+
+                <div id="bgSubGradient" class="hidden p-3 rounded-xl bg-tvu-soft border border-tvu-border space-y-2">
+                  <span class="font-bold text-tvu-heading block">Chọn kiểu chuyển sắc:</span>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="setBgGradient('linear-gradient(135deg, #EFF6FF 0%, #60A5FA 100%)')" class="h-8 rounded-lg border border-blue-300" style="background: linear-gradient(135deg, #EFF6FF 0%, #60A5FA 100%);"></button>
+                    <button type="button" onclick="setBgGradient('linear-gradient(180deg, #FFFFFF 0%, #1E40AF 100%)')" class="h-8 rounded-lg border border-blue-300" style="background: linear-gradient(180deg, #FFFFFF 0%, #1E40AF 100%);"></button>
+                  </div>
+                </div>
+
+                <div id="bgSubPicture" class="hidden p-3 rounded-xl bg-tvu-soft border border-tvu-border space-y-2">
+                  <span class="font-bold text-tvu-heading block">Chọn nền nghệ thuật SVG:</span>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="setBgPicture('waves')" class="px-2 py-1.5 rounded-lg bg-white border border-blue-300 font-bold text-tvu-heading hover:bg-blue-50">Sóng công nghệ</button>
+                    <button type="button" onclick="setBgPicture('mesh')" class="px-2 py-1.5 rounded-lg bg-white border border-blue-300 font-bold text-tvu-heading hover:bg-blue-50">Lưới hình học</button>
+                  </div>
+                </div>
+
+                <div id="bgSubPattern" class="hidden p-3 rounded-xl bg-tvu-soft border border-tvu-border space-y-2">
+                  <span class="font-bold text-tvu-heading block">Chọn mẫu hoa văn:</span>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="setBgPattern('pattern-stripes')" class="px-2 py-1.5 rounded-lg bg-white border border-blue-300 font-bold hover:bg-blue-50">Kẻ sọc</button>
+                    <button type="button" onclick="setBgPattern('pattern-dots')" class="px-2 py-1.5 rounded-lg bg-white border border-blue-300 font-bold hover:bg-blue-50">Chấm bi</button>
+                    <button type="button" onclick="setBgPattern('pattern-grid')" class="px-2 py-1.5 rounded-lg bg-white border border-blue-300 font-bold hover:bg-blue-50">Ô lưới</button>
+                  </div>
+                </div>
+
+                <!-- Hide background graphics -->
+                <label class="flex items-center gap-2 pt-2 border-t border-tvu-border cursor-pointer font-bold text-tvu-heading">
+                  <input id="chkHideBgGraphics" type="checkbox" onchange="updateBgSim()" class="accent-blue-600 w-4 h-4 rounded" />
+                  <span>Hide background graphics (Ẩn họa tiết góc)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================================================================
+             14.3.3 CHÈN FOOTER VÀO SLIDE (HEADER & FOOTER)
+             =================================================================== -->
+        <div id="sub-14-3-3" class="scroll-mt-24 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-extrabold text-tvu-heading">14.3.3. Chèn Footer vào slide</h3>
+            <span class="ribbon-path"><span class="ribbon-step">Insert</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Text</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Header &amp; Footer</span></span>
+          </div>
+          <p class="text-sm leading-relaxed">
+            Footer xuất hiện ở cuối slide, thường chứa ngày tháng (<strong>Date and time</strong>), số trang (<strong>Slide number</strong>) và dòng ghi chú chung (<strong>Footer</strong>). Phân biệt rõ nút <strong>Apply</strong> (chỉ áp dụng slide đang chọn) và <strong>Apply to All</strong> (áp dụng toàn bộ bài).
+          </p>
+
+          <!-- Mô phỏng 14.3.3 -->
+          <div class="rounded-2xl border border-tvu-border bg-white shadow-sm p-5">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <!-- Hộp thoại Header and Footer -->
+              <div class="lg:col-span-5 rounded-xl border border-blue-200 bg-tvu-soft p-4 space-y-3 text-xs">
+                <div class="font-extrabold text-sm text-tvu-heading border-b border-tvu-border pb-2 flex justify-between">
+                  <span>Header and Footer (Slide)</span>
+                  <span class="text-tvu-accent">Include on slide</span>
+                </div>
+
+                <!-- Date and time -->
+                <div class="space-y-1.5">
+                  <label class="flex items-center gap-2 font-bold text-tvu-heading cursor-pointer">
+                    <input type="checkbox" id="hfDateChk" checked class="accent-blue-600 w-4 h-4" />
+                    <span>Date and time</span>
+                  </label>
+                  <div class="pl-6 space-y-1.5">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                      <input type="radio" name="hfDateMode" value="auto" checked class="accent-blue-600" />
+                      <span>Update automatically (<span id="hfAutoDateText">28/11/2026</span>)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                      <input type="radio" name="hfDateMode" value="fixed" class="accent-blue-600" />
+                      <span>Fixed:</span>
+                      <input type="text" id="hfFixedDateInput" value="14/08/2026"
+                        class="px-2 py-0.5 rounded border border-blue-200 bg-white w-28 text-tvu-heading font-semibold" />
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Slide number -->
+                <label class="flex items-center gap-2 font-bold text-tvu-heading cursor-pointer">
+                  <input type="checkbox" id="hfNumChk" checked class="accent-blue-600 w-4 h-4" />
+                  <span>Slide number (Số thứ tự slide)</span>
+                </label>
+
+                <!-- Footer text -->
+                <div class="space-y-1">
+                  <label class="flex items-center gap-2 font-bold text-tvu-heading cursor-pointer">
+                    <input type="checkbox" id="hfTextChk" checked class="accent-blue-600 w-4 h-4" />
+                    <span>Footer</span>
+                  </label>
+                  <input type="text" id="hfTextInput" value="Bài 14 - Công nghệ số"
+                    class="w-full px-3 py-1.5 rounded-lg border border-blue-200 bg-white text-tvu-heading font-semibold" />
+                </div>
+
+                <!-- Don't show on title slide -->
+                <label class="flex items-center gap-2 pt-2 border-t border-tvu-border font-bold text-tvu-accent cursor-pointer">
+                  <input type="checkbox" id="hfHideTitleChk" checked class="accent-blue-600 w-4 h-4" />
+                  <span>Don't show on title slide</span>
+                </label>
+
+                <!-- 2 nút Apply và Apply to All -->
+                <div class="flex gap-2 pt-2">
+                  <button type="button" onclick="applyFooterSim(false)"
+                    class="flex-1 py-2 rounded-lg border border-blue-300 bg-white text-tvu-heading font-bold hover:bg-blue-50 transition">
+                    Apply (Slide đang chọn)
+                  </button>
+                  <button type="button" onclick="applyFooterSim(true)"
+                    class="flex-1 py-2 rounded-lg bg-tvu-accent text-white font-bold hover:bg-tvu-accentHover transition shadow-xs">
+                    Apply to All
+                  </button>
+                </div>
+              </div>
+
+              <!-- 2 Slide xem trước song song -->
+              <div class="lg:col-span-7 space-y-3">
+                <p class="text-xs font-semibold text-blue-700">
+                  👉 Nhấp chọn 1 trong 2 slide bên dưới để thử sự khác biệt giữa <strong>Apply</strong> và <strong>Apply to All</strong>:
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <!-- Slide 1: Title Slide -->
+                  <div id="hfSlideCard1" onclick="selectHfSlide(1)"
+                    class="cursor-pointer rounded-xl border-2 border-tvu-accent bg-white p-3.5 slide-ratio flex flex-col justify-between shadow-sm transition">
+                    <div class="flex justify-between items-center text-[10px] font-bold">
+                      <span class="px-2 py-0.5 rounded bg-blue-100 text-tvu-accent">Slide 1: Title Slide</span>
+                      <span id="hfBadge1" class="text-tvu-accent">● Đang chọn</span>
+                    </div>
+                    <div class="text-center my-auto px-2">
+                      <p class="font-extrabold text-tvu-heading text-sm">BÀI 14: THIẾT KẾ SLIDE</p>
+                      <p class="text-[11px] text-slate-500">Trang tiêu đề mở đầu</p>
+                    </div>
+                    <div id="hfFooter1" class="border-t border-dashed border-blue-200 pt-1.5 flex justify-between text-[10px] text-blue-700 font-semibold min-h-[20px]">
+                      <span class="text-slate-400 italic w-full text-center">(Chưa áp dụng Footer)</span>
+                    </div>
+                  </div>
+
+                  <!-- Slide 2: Content Slide -->
+                  <div id="hfSlideCard2" onclick="selectHfSlide(2)"
+                    class="cursor-pointer rounded-xl border-2 border-tvu-border bg-white p-3.5 slide-ratio flex flex-col justify-between shadow-sm hover:border-blue-300 transition">
+                    <div class="flex justify-between items-center text-[10px] font-bold">
+                      <span class="px-2 py-0.5 rounded bg-slate-100 text-tvu-heading">Slide 2: Content Slide</span>
+                      <span id="hfBadge2" class="text-transparent">● Đang chọn</span>
+                    </div>
+                    <div class="my-auto px-2 space-y-1">
+                      <p class="font-extrabold text-tvu-heading text-xs">Nội dung chính</p>
+                      <div class="h-1.5 bg-blue-100 rounded w-5/6"></div>
+                      <div class="h-1.5 bg-blue-100 rounded w-2/3"></div>
+                    </div>
+                    <div id="hfFooter2" class="border-t border-dashed border-blue-200 pt-1.5 flex justify-between text-[10px] text-blue-700 font-semibold min-h-[20px]">
+                      <span class="text-slate-400 italic w-full text-center">(Chưa áp dụng Footer)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================================================================
+             14.3.4 ĐỊNH DẠNG TỪ SLIDE MASTER
+             =================================================================== -->
+        <div id="sub-14-3-4" class="scroll-mt-24 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-extrabold text-tvu-heading">14.3.4. Định dạng từ Slide Master</h3>
+            <span class="ribbon-path"><span class="ribbon-step">View</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Master Views</span><span class="ribbon-arrow">›</span><span class="ribbon-step">Slide Master</span></span>
+          </div>
+          <p class="text-sm leading-relaxed">
+            <strong>Slide Master</strong> không chứa nội dung bài thuyết trình mà chỉ chứa các khung định dạng chuẩn (theme, màu chữ, font chữ, nền, vị trí placeholder, logo...). Khi sửa trên Slide Master, <strong>toàn bộ các slide con sẽ tự động đồng bộ theo</strong>. Sau khi xong, nhấn nút <strong>Close Master View</strong> để quay lại chế độ soạn thảo bình thường.
+          </p>
+
+          <!-- Mô phỏng 14.3.4 -->
+          <div class="rounded-2xl border-2 border-tvu-border bg-white shadow-sm overflow-hidden">
+            <!-- Thanh điều khiển chế độ Slide Master -->
+            <div class="bg-tvu-soft border-b border-tvu-border px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span id="masterModeBadge" class="px-2.5 py-1 rounded-md bg-blue-100 text-tvu-heading text-xs font-extrabold">
+                  Chế độ: Normal View
+                </span>
+                <span class="text-xs text-blue-700 hidden sm:inline">Nhấn nút bên phải để bật Slide Master và xem hiệu ứng đồng bộ!</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btnOpenMaster" onclick="toggleSlideMasterMode(true)"
+                  class="px-3.5 py-1.5 rounded-lg bg-tvu-accent text-white text-xs font-bold hover:bg-tvu-accentHover transition shadow-xs">
+                  ✦ Mở Slide Master
+                </button>
+                <button type="button" id="btnCloseMaster" onclick="toggleSlideMasterMode(false)"
+                  class="hidden px-3.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition shadow-xs">
+                  ✕ Close Master View
+                </button>
+              </div>
+            </div>
+
+            <div class="p-5 space-y-5">
+              <!-- Khu vực Slide Master chính (Chỉ mở chỉnh sửa khi bật chế độ Slide Master) -->
+              <div id="masterEditorBox" class="rounded-xl border-2 border-dashed border-blue-300 bg-blue-50/40 p-4 transition-all">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-tvu-accent">
+                    Slide Master Chính (Thay đổi ở đây → Đồng bộ cả 3 Slide con bên dưới)
+                  </span>
+                  <span id="masterLockHint" class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-md">
+                    🔒 Hãy nhấn "Mở Slide Master" để bắt đầu chỉnh sửa
+                  </span>
+                </div>
+
+                <!-- Bảng điều khiển định dạng Master -->
+                <div id="masterControls" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs opacity-50 pointer-events-none transition-opacity">
+                  <div class="bg-white p-2.5 rounded-lg border border-tvu-border">
+                    <span class="font-bold text-tvu-heading block mb-1.5">Màu tiêu đề Master:</span>
+                    <div class="flex gap-1.5">
+                      <button type="button" onclick="updateMasterStyle('titleColor', '#0B2D6B')" class="w-6 h-6 rounded-full bg-[#0B2D6B] border border-slate-300"></button>
+                      <button type="button" onclick="updateMasterStyle('titleColor', '#DC2626')" class="w-6 h-6 rounded-full bg-red-600 border border-slate-300"></button>
+                      <button type="button" onclick="updateMasterStyle('titleColor', '#047857')" class="w-6 h-6 rounded-full bg-emerald-700 border border-slate-300"></button>
+                      <button type="button" onclick="updateMasterStyle('titleColor', '#7C3AED')" class="w-6 h-6 rounded-full bg-violet-600 border border-slate-300"></button>
+                    </div>
+                  </div>
+
+                  <div class="bg-white p-2.5 rounded-lg border border-tvu-border">
+                    <span class="font-bold text-tvu-heading block mb-1.5">Phông chữ toàn bài:</span>
+                    <select onchange="updateMasterStyle('font', this.value)" class="w-full px-2 py-1 rounded border border-tvu-border font-semibold text-tvu-heading">
+                      <option value='"Be Vietnam Pro", sans-serif'>Sans-serif (Chuẩn)</option>
+                      <option value='Georgia, serif'>Serif (Cổ điển)</option>
+                      <option value='"Courier New", monospace'>Monospace</option>
+                    </select>
+                  </div>
+
+                  <div class="bg-white p-2.5 rounded-lg border border-tvu-border">
+                    <span class="font-bold text-tvu-heading block mb-1.5">Màu nền Slide:</span>
+                    <div class="flex gap-1.5">
+                      <button type="button" onclick="updateMasterStyle('bg', '#FFFFFF')" class="w-6 h-6 rounded-md bg-white border border-slate-400" title="Trắng"></button>
+                      <button type="button" onclick="updateMasterStyle('bg', '#EFF6FF')" class="w-6 h-6 rounded-md bg-blue-50 border border-blue-300" title="Xanh nhạt"></button>
+                      <button type="button" onclick="updateMasterStyle('bg', '#FEFCE8')" class="w-6 h-6 rounded-md bg-yellow-50 border border-yellow-300" title="Kem nhạt"></button>
+                      <button type="button" onclick="updateMasterStyle('bg', '#F0FDF4')" class="w-6 h-6 rounded-md bg-green-50 border border-green-300" title="Xanh lá nhạt"></button>
+                    </div>
+                  </div>
+
+                  <div class="bg-white p-2.5 rounded-lg border border-tvu-border flex flex-col justify-between">
+                    <span class="font-bold text-tvu-heading block mb-1">Logo Trường ĐH Trà Vinh:</span>
+                    <label class="flex items-center gap-2 cursor-pointer font-bold text-tvu-accent">
+                      <input type="checkbox" id="chkMasterLogo" checked onchange="updateMasterStyle('logo', this.checked)" class="accent-blue-600 w-4 h-4" />
+                      <span>Hiển thị ở mọi slide</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3 Slide con đồng bộ trực tiếp -->
+              <div>
+                <p class="text-xs font-bold text-tvu-heading mb-2.5">3 Slide con tự động kế thừa định dạng từ Slide Master:</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <!-- Slide con 1 -->
+                  <div class="master-child slide-ratio rounded-xl border border-tvu-border bg-white p-4 flex flex-col justify-between shadow-xs relative transition-all">
+                    <div class="flex justify-between items-start">
+                      <span class="text-[10px] font-bold text-slate-400">Slide 1 · Tiêu đề</span>
+                      <span class="master-logo px-1.5 py-0.5 rounded bg-tvu-heading text-white text-[9px] font-extrabold">TVU</span>
+                    </div>
+                    <div class="text-center my-auto">
+                      <h4 class="master-title font-extrabold text-sm text-tvu-heading">CHƯƠNG 4: SÁNG TẠO SỐ</h4>
+                      <p class="text-[11px] text-slate-500 mt-0.5">Thiết kế bài thuyết trình</p>
+                    </div>
+                    <div class="h-1 bg-blue-200 rounded"></div>
+                  </div>
+
+                  <!-- Slide con 2 -->
+                  <div class="master-child slide-ratio rounded-xl border border-tvu-border bg-white p-4 flex flex-col justify-between shadow-xs relative transition-all">
+                    <div class="flex justify-between items-start">
+                      <span class="text-[10px] font-bold text-slate-400">Slide 2 · Nội dung</span>
+                      <span class="master-logo px-1.5 py-0.5 rounded bg-tvu-heading text-white text-[9px] font-extrabold">TVU</span>
+                    </div>
+                    <div class="my-auto">
+                      <h4 class="master-title font-extrabold text-sm text-tvu-heading mb-1">Nguyên tắc thiết kế</h4>
+                      <ul class="text-[11px] text-slate-600 space-y-0.5">
+                        <li>• Tối đa 3 màu chủ đạo</li>
+                        <li>• Mỗi slide 3–5 ý chính</li>
+                      </ul>
+                    </div>
+                    <div class="h-1 bg-blue-200 rounded"></div>
+                  </div>
+
+                  <!-- Slide con 3 -->
+                  <div class="master-child slide-ratio rounded-xl border border-tvu-border bg-white p-4 flex flex-col justify-between shadow-xs relative transition-all">
+                    <div class="flex justify-between items-start">
+                      <span class="text-[10px] font-bold text-slate-400">Slide 3 · So sánh</span>
+                      <span class="master-logo px-1.5 py-0.5 rounded bg-tvu-heading text-white text-[9px] font-extrabold">TVU</span>
+                    </div>
+                    <div class="my-auto">
+                      <h4 class="master-title font-extrabold text-sm text-tvu-heading mb-1">So sánh chế độ</h4>
+                      <div class="grid grid-cols-2 gap-1.5 text-[10px] text-slate-600">
+                        <div class="p-1.5 rounded bg-slate-100/80">Slide đơn</div>
+                        <div class="p-1.5 rounded bg-blue-50">Slide Master</div>
+                      </div>
+                    </div>
+                    <div class="h-1 bg-blue-200 rounded"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           PHẦN 4: CÂU HỎI CỦNG CỐ & THỰC HÀNH NHANH (5 CÂU TRẮC NGHIỆM)
+           ===================================================================== -->
+      <section id="sec-quiz" class="scroll-mt-24 space-y-6 pb-12">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-tvu-border pb-3">
+          <div class="flex items-center gap-3">
+            <span class="px-3 py-1 rounded-lg bg-tvu-heading text-white font-extrabold text-sm">4</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-tvu-heading">
+              Câu hỏi củng cố &amp; Kiểm tra nhanh
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnToggleExplain" onclick="toggleAllExplanations()"
+              class="px-3 py-1.5 rounded-lg border border-tvu-border bg-tvu-soft text-tvu-heading text-xs font-bold hover:bg-blue-100 transition">
+              👁 Hiện giải thích chi tiết
+            </button>
+            <button type="button" onclick="resetQuiz()"
+              class="px-3 py-1.5 rounded-lg border border-blue-200 bg-white text-tvu-accent text-xs font-bold hover:bg-blue-50 transition">
+              ↺ Làm lại
+            </button>
+          </div>
+        </div>
+
+        <!-- Thanh điểm số -->
+        <div class="rounded-xl bg-tvu-soft border border-tvu-border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-sm font-semibold text-tvu-heading">
+            Chọn đáp án đúng nhất cho 5 câu hỏi dưới đây để ôn tập kiến thức Bài 14:
+          </p>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-blue-700">Kết quả:</span>
+            <span id="quizScoreBadge" class="px-3 py-1 rounded-full bg-tvu-accent text-white text-sm font-extrabold">0 / 5</span>
+          </div>
+        </div>
+
+        <!-- Danh sách 5 câu hỏi -->
+        <div id="quizContainer" class="space-y-4">
+          <!-- Render bằng JS -->
+        </div>
+      </section>
+
+      <!-- Footer trang bài giảng -->
+      <footer class="border-t border-tvu-border pt-6 pb-10 text-center text-xs text-slate-500 space-y-1">
+        <p class="font-bold text-tvu-heading">Trường Đại học Trà Vinh · Trường Kỹ thuật và Công nghệ</p>
+        <p>Học phần: Công nghệ số và Ứng dụng · Bài 14: Thiết kế bài thuyết trình · Giảng viên: Trần Anh Thảo</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- =========================================================================
+       MODAL CHẠY THỬ SLIDE SHOW (CHO MÔ PHỎNG 14.2 - BỎ QUA SLIDE BỊ ẨN)
+       ========================================================================= -->
+  <div id="slideShowModal" class="hidden fixed inset-0 z-50 bg-slate-950/95 flex flex-col items-center justify-center p-4 sm:p-8">
+    <div class="w-full max-w-4xl flex items-center justify-between text-white mb-4">
+      <div class="flex items-center gap-2">
+        <span class="px-2.5 py-1 rounded bg-blue-600 text-xs font-bold uppercase">Slide Show Mode</span>
+        <span id="ssCounter" class="text-sm font-semibold text-blue-200">Slide 1 / 2</span>
+      </div>
+      <button type="button" onclick="closeSlideShowModal()"
+        class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition">
+        ✕ Thoát trình chiếu (ESC)
+      </button>
+    </div>
+
+    <div id="ssStage" class="slide-ratio w-full max-w-4xl bg-white rounded-2xl shadow-2xl p-8 sm:p-12 flex flex-col justify-center relative overflow-hidden">
+      <!-- Render slide đang trình chiếu -->
+    </div>
+
+    <div class="flex items-center gap-4 mt-5">
+      <button type="button" onclick="navSlideShow(-1)" class="px-4 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-bold transition">
+        ← Slide trước
+      </button>
+      <button type="button" onclick="navSlideShow(1)" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition">
+        Slide tiếp theo →
+      </button>
+    </div>
+    <p id="ssSkippedNote" class="text-xs text-amber-300 mt-3 font-medium"></p>
+  </div>
+
+  <!-- =========================================================================
+       JAVASCRIPT ĐIỀU KHIỂN TOÀN BỘ TƯƠNG TÁC & MÔ PHỎNG BÀI GIẢNG
+       ========================================================================= -->
+  <script>
+    /* -------------------------------------------------------------------------
+       1. TIỆN ÍCH CHUNG: TOAST, CỠ CHỮ (A-, A, A+), SIDEBAR MOBILE, TIẾN ĐỘ ĐỌC
+       ------------------------------------------------------------------------- */
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto bg-tvu-heading text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg border border-blue-400/40 max-w-sm transition-all duration-300 opacity-0 translate-y-2';
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function setFontSize(px) {
+      document.documentElement.style.setProperty('--base-font-size', px + 'px');
+      const map = { 14: 'btnFontSm', 16: 'btnFontMd', 19: 'btnFontLg' };
+      ['btnFontSm', 'btnFontMd', 'btnFontLg'].forEach(id => {
+        const el = document.getElementById(id);
+        if (id === map[px]) {
+          el.className = 'px-2.5 py-1 text-xs font-bold rounded-md bg-tvu-accent text-white shadow-sm transition';
+        } else {
+          el.className = 'px-2.5 py-1 text-xs font-bold rounded-md text-tvu-heading hover:bg-white transition';
+        }
+      });
+    }
+
+    // Sidebar mobile
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+
+    function toggleMobileSidebar(forceClose = false) {
+      const isOpen = !sidebar.classList.contains('-translate-x-full');
+      if (forceClose || isOpen) {
+        sidebar.classList.add('-translate-x-full');
+        sidebarOverlay.classList.add('hidden');
+      } else {
+        sidebar.classList.remove('-translate-x-full');
+        sidebarOverlay.classList.remove('hidden');
+      }
+    }
+    mobileMenuBtn.addEventListener('click', () => toggleMobileSidebar(false));
+    sidebarOverlay.addEventListener('click', () => toggleMobileSidebar(true));
+    document.querySelectorAll('#sidebarNav a').forEach(link => {
+      link.addEventListener('click', () => {
+        if (window.innerWidth < 1024) toggleMobileSidebar(true);
+      });
+    });
+
+    // Thanh tiến độ bài học & Highlight mục đang xem
+    function updateScrollProgress() {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const percent = docHeight > 0 ? Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100))) : 0;
+      document.getElementById('readingProgressBar').style.width = percent + '%';
+      document.getElementById('progressPercentText').textContent = percent + '%';
+
+      // Active sidebar item
+      const sections = ['sec-overview', 'sec-14-1', 'sec-14-2', 'sec-14-3', 'sec-quiz'];
+      let currentId = sections[0];
+      for (const id of sections) {
+        const sec = document.getElementById(id);
+        if (sec && sec.getBoundingClientRect().top <= 160) {
+          currentId = id;
+        }
+      }
+      document.querySelectorAll('#sidebarNav .nav-item').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + currentId);
+      });
+    }
+    window.addEventListener('scroll', updateScrollProgress, { passive: true });
+
+    /* -------------------------------------------------------------------------
+       2. MÔ PHỎNG 14.1: SO SÁNH SLIDE LỖI VS CHUẨN & THỬ NGHIỆM CỠ CHỮ
+       ------------------------------------------------------------------------- */
+    function switchCompareSlide(type) {
+      const badEl = document.getElementById('compareBadSlide');
+      const goodEl = document.getElementById('compareGoodSlide');
+      const btnBad = document.getElementById('btnBadSlide');
+      const btnGood = document.getElementById('btnGoodSlide');
+
+      if (type === 'bad') {
+        badEl.classList.remove('hidden');
+        goodEl.classList.add('hidden');
+        btnBad.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition bg-red-500 text-white shadow';
+        btnGood.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition text-blue-100 hover:bg-blue-800';
+      } else {
+        badEl.classList.add('hidden');
+        goodEl.classList.remove('hidden');
+        btnGood.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition bg-emerald-500 text-white shadow';
+        btnBad.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition text-blue-100 hover:bg-blue-800';
+      }
+    }
+
+    function updateFontThreshold(val) {
+      const size = Number(val);
+      document.getElementById('fontTestValue').textContent = size + 'pt';
+      document.getElementById('fontTestPreview').style.fontSize = size + 'px';
+
+      const bodyStatus = document.getElementById('statusBodyFont');
+      const titleStatus = document.getElementById('statusTitleFont');
+
+      if (size >= 18) {
+        bodyStatus.className = 'flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800';
+        bodyStatus.innerHTML = '<span>Nội dung (tối thiểu 18pt)</span><span class="font-extrabold">✓ ĐẠT</span>';
+      } else {
+        bodyStatus.className = 'flex items-center justify-between px-3 py-2 rounded-lg bg-red-50 border border-red-300 text-red-700';
+        bodyStatus.innerHTML = '<span>Nội dung (tối thiểu 18pt)</span><span class="font-extrabold">✕ QUÁ NHỎ</span>';
+      }
+
+      if (size >= 24) {
+        titleStatus.className = 'flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800';
+        titleStatus.innerHTML = '<span>Tiêu đề (tối thiểu 24pt)</span><span class="font-extrabold">✓ ĐẠT</span>';
+      } else {
+        titleStatus.className = 'flex items-center justify-between px-3 py-2 rounded-lg bg-red-50 border border-red-300 text-red-700';
+        titleStatus.innerHTML = '<span>Tiêu đề (tối thiểu 24pt)</span><span class="font-extrabold">✕ CHƯA ĐẠT</span>';
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       3. MÔ PHỎNG 14.2: TRÌNH GIẢ LẬP MINI-POWERPOINT
+       ------------------------------------------------------------------------- */
+    const OFFICE_LAYOUTS = [
+      { id: 'title-slide', name: 'Title Slide' },
+      { id: 'title-content', name: 'Title and Content' },
+      { id: 'section-header', name: 'Section Header' },
+      { id: 'two-content', name: 'Two Content' },
+      { id: 'comparison', name: 'Comparison' },
+      { id: 'title-only', name: 'Title Only' },
+      { id: 'blank', name: 'Blank' },
+      { id: 'content-caption', name: 'Content with Caption' },
+      { id: 'picture-caption', name: 'Picture with Caption' }
+    ];
+
+    let pptSlides = [
+      {
+        id: 1,
+        layout: 'title-slide',
+        title: 'Click to add title',
+        subtitle: 'Click to add subtitle (Nhấp vào đây để gõ thử nội dung)',
+        body1: 'Ý chính thứ nhất\nÝ chính thứ hai\nÝ chính thứ ba',
+        body2: 'Nội dung cột phải\nMinh họa trực quan',
+        hidden: false,
+        messedUp: false,
+        fontFamily: '"Be Vietnam Pro", sans-serif',
+        fontSize: 18,
+        listStyle: 'bullet', // none | bullet | number
+        lineHeight: 1.6,
+        textBoxes: []
+      },
+      {
+        id: 2,
+        layout: 'title-content',
+        title: 'Các thao tác cơ bản trên Slide',
+        subtitle: 'Thực hành quản lý trang chiếu',
+        body1: 'Thêm slide mới nhanh với phím tắt Ctrl + M\nThay đổi bố cục bằng Home > Layout\nẨn slide khi không cần trình chiếu',
+        body2: 'Ghi chú bổ sung',
+        hidden: false,
+        messedUp: false,
+        fontFamily: '"Be Vietnam Pro", sans-serif',
+        fontSize: 18,
+        listStyle: 'bullet',
+        lineHeight: 1.6,
+        textBoxes: []
+      },
+      {
+        id: 3,
+        layout: 'two-content',
+        title: 'So sánh Placeholder & Text Box',
+        subtitle: 'Hai cách nhập văn bản',
+        body1: 'Placeholder có sẵn theo Layout\nTự động phục hồi khi nhấn Reset',
+        body2: 'Text Box chèn tự do qua Insert\nĐặt ở bất kỳ vị trí nào trên slide',
+        hidden: false,
+        messedUp: false,
+        fontFamily: '"Be Vietnam Pro", sans-serif',
+        fontSize: 18,
+        listStyle: 'bullet',
+        lineHeight: 1.6,
+        textBoxes: []
+      }
+    ];
+
+    let currentSlideIdx = 0;
+    let contextTargetIdx = 0;
+    let nextSlideId = 4;
+
+    function switchRibbonTab(tab) {
+      ['home', 'insert', 'slideshow'].forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        const panel = document.getElementById('ribbon-' + t);
+        if (t === tab) {
+          btn.className = 'px-4 py-2 text-xs sm:text-sm font-bold rounded-t-lg bg-white text-tvu-accent border-t border-l border-r border-tvu-border -mb-px';
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+        } else {
+          btn.className = 'px-4 py-2 text-xs sm:text-sm font-bold rounded-t-lg text-tvu-heading hover:bg-white/60 transition';
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+        }
+      });
+      closeAllDropdowns();
+    }
+
+    function toggleDropdown(id) {
+      const target = document.getElementById(id);
+      const wasHidden = target.classList.contains('hidden');
+      closeAllDropdowns();
+      if (wasHidden) target.classList.remove('hidden');
+    }
+
+    function closeAllDropdowns() {
+      ['newSlideDropdown', 'layoutDropdown'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+      document.getElementById('pptContextMenu').classList.add('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#ribbon-home') && !e.target.closest('#pptContextMenu') && !e.target.closest('.ctx-trigger')) {
+        closeAllDropdowns();
+      }
+    });
+
+    // Render 9 biểu tượng thu nhỏ Office Theme Layout
+    function renderLayoutGrid() {
+      const grid = document.getElementById('layoutGrid');
+      const curLayout = pptSlides[currentSlideIdx]?.layout;
+      grid.innerHTML = OFFICE_LAYOUTS.map(l => {
+        const isSel = l.id === curLayout;
+        return `
+          <button type="button" onclick="changeSlideLayout('${l.id}')"
+            class="p-1.5 rounded-lg border text-center transition hover:bg-blue-50 ${isSel ? 'border-tvu-accent bg-blue-50 ring-1 ring-tvu-accent' : 'border-tvu-border bg-white'}">
+            <div class="w-full h-11 rounded bg-white border border-slate-200 p-1 flex flex-col justify-between mb-1">
+              ${getLayoutMiniWireframe(l.id)}
+            </div>
+            <span class="block text-[10px] font-bold text-tvu-heading leading-tight truncate">${l.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function getLayoutMiniWireframe(id) {
+      switch (id) {
+        case 'title-slide':
+          return '<div class="h-3.5 border border-dashed border-blue-400 mt-1.5"></div><div class="h-2.5 border border-dashed border-blue-300 mb-1"></div>';
+        case 'title-content':
+          return '<div class="h-2 border border-dashed border-blue-400"></div><div class="h-6 border border-dashed border-blue-300 mt-0.5"></div>';
+        case 'section-header':
+          return '<div class="h-4 border border-dashed border-blue-400 mt-2"></div><div class="h-2 border border-dashed border-blue-300"></div>';
+        case 'two-content':
+          return '<div class="h-2 border border-dashed border-blue-400"></div><div class="grid grid-cols-2 gap-1 h-6 mt-0.5"><div class="border border-dashed border-blue-300"></div><div class="border border-dashed border-blue-300"></div></div>';
+        case 'comparison':
+          return '<div class="h-1.5 border border-dashed border-blue-400"></div><div class="grid grid-cols-2 gap-1 h-6 mt-0.5"><div class="flex flex-col gap-0.5"><div class="h-1.5 bg-blue-100"></div><div class="flex-1 border border-dashed border-blue-300"></div></div><div class="flex flex-col gap-0.5"><div class="h-1.5 bg-blue-100"></div><div class="flex-1 border border-dashed border-blue-300"></div></div></div>';
+        case 'title-only':
+          return '<div class="h-2.5 border border-dashed border-blue-400"></div>';
+        case 'blank':
+          return '<div class="h-full flex items-center justify-center text-[8px] text-slate-300">Trống</div>';
+        case 'content-caption':
+          return '<div class="grid grid-cols-3 gap-1 h-full"><div class="col-span-1 border border-dashed border-blue-400"></div><div class="col-span-2 border border-dashed border-blue-300"></div></div>';
+        case 'picture-caption':
+          return '<div class="grid grid-cols-3 gap-1 h-full"><div class="col-span-1 border border-dashed border-blue-400"></div><div class="col-span-2 border border-dashed border-blue-300 bg-blue-50 flex items-center justify-center text-[8px] text-blue-400">🖼</div></div>';
+        default:
+          return '';
+      }
+    }
+
+    function formatBodyHtml(text, listStyle) {
+      const lines = (text || '').split('\n').filter(l => l.trim() !== '');
+      if (!lines.length) return 'Click to add text';
+      if (listStyle === 'bullet') {
+        return lines.map(l => `<div>• ${l}</div>`).join('');
+      }
+      if (listStyle === 'number') {
+        return lines.map((l, i) => `<div>${i + 1}. ${l}</div>`).join('');
+      }
+      return lines.map(l => `<div>${l}</div>`).join('');
+    }
+
+    function renderThumbnails() {
+      const wrap = document.getElementById('pptThumbnails');
+      wrap.innerHTML = pptSlides.map((s, idx) => {
+        const isAct = idx === currentSlideIdx;
+        return `
+          <div onclick="selectSlide(${idx})" oncontextmenu="openContextMenu(event, ${idx})"
+            class="group flex items-start gap-2 shrink-0 w-40 md:w-full cursor-pointer select-none">
+            <div class="text-xs font-extrabold w-5 pt-1 text-right ${s.hidden ? 'text-red-500' : 'text-tvu-heading'}">
+              <span class="${s.hidden ? 'hidden-slide-badge' : ''}">${idx + 1}</span>
+            </div>
+            <div class="flex-1 rounded-lg border-2 p-2 bg-white slide-ratio flex flex-col justify-between relative transition ${isAct ? 'border-tvu-accent ring-2 ring-blue-200' : 'border-tvu-border hover:border-blue-300'} ${s.hidden ? 'opacity-45' : ''}">
+              <div class="text-[9px] font-bold text-tvu-heading truncate">${s.title || '(Slide trống)'}</div>
+              <div class="text-[8px] text-slate-400 truncate">${OFFICE_LAYOUTS.find(l => l.id === s.layout)?.name || ''}</div>
+              <button type="button" onclick="openContextMenu(event, ${idx})" title="Tùy chọn Slide"
+                class="ctx-trigger absolute top-1 right-1 w-5 h-5 rounded bg-blue-50 hover:bg-blue-100 text-tvu-accent text-[10px] font-bold flex items-center justify-center opacity-80 group-hover:opacity-100">
+                ⋮
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSlideCanvas() {
+      const s = pptSlides[currentSlideIdx];
+      const canvas = document.getElementById('pptCanvas');
+      const layoutName = OFFICE_LAYOUTS.find(l => l.id === s.layout)?.name || s.layout;
+
+      document.getElementById('pptSlideMeta').textContent = `Slide ${currentSlideIdx + 1} / ${pptSlides.length} · Layout: ${layoutName}`;
+      document.getElementById('pptHiddenIndicator').classList.toggle('hidden', !s.hidden);
+      document.getElementById('pptFontFamily').value = s.fontFamily;
+      document.getElementById('pptFontSize').value = String(s.fontSize);
+      document.getElementById('pptLineSpacing').value = String(s.lineHeight);
+
+      // Hiệu ứng làm lệch bố cục (để thử chức năng Reset)
+      const messTitleStyle = s.messedUp ? 'transform: translate(24px, 14px) rotate(-4deg); color: #DC2626; background: #FEF2F2;' : '';
+      const messBodyStyle = s.messedUp ? 'transform: translate(-18px, 12px) rotate(3deg); color: #D97706; background: #FFFBEB;' : '';
+
+      const baseStyle = `font-family: ${s.fontFamily}; line-height: ${s.lineHeight};`;
+      const bodySizePx = Math.max(12, Math.round(s.fontSize * 0.85));
+
+      let html = '';
+      if (s.layout === 'title-slide') {
+        html = `
+          <div class="space-y-3 text-center my-auto" style="${baseStyle}">
+            <div contenteditable="true" onblur="updateSlideField('title', this.innerText)"
+              class="ppt-placeholder p-3 rounded-lg font-extrabold text-tvu-heading text-xl sm:text-3xl" style="${messTitleStyle}">${s.title}</div>
+            <div contenteditable="true" onblur="updateSlideField('subtitle', this.innerText)"
+              class="ppt-placeholder p-2.5 rounded-lg text-tvu-body font-medium" style="font-size:${bodySizePx}px; ${messBodyStyle}">${s.subtitle}</div>
+          </div>`;
+      } else if (s.layout === 'title-content') {
+        html = `
+          <div class="flex flex-col h-full gap-3" style="${baseStyle}">
+            <div contenteditable="true" onblur="updateSlideField('title', this.innerText)"
+              class="ppt-placeholder px-3 py-2 rounded-lg font-extrabold text-tvu-heading text-lg sm:text-2xl" style="${messTitleStyle}">${s.title}</div>
+            <div contenteditable="true" onblur="updateSlideField('body1', this.innerText)"
+              class="ppt-placeholder flex-1 p-3 rounded-lg text-tvu-body text-left overflow-y-auto" style="font-size:${bodySizePx}px; ${messBodyStyle}">${formatBodyHtml(s.body1, s.listStyle)}</div>
+          </div>`;
+      } else if (s.layout === 'section-header') {
+        html = `
+          <div class="flex flex-col justify-end h-full gap-2 pb-4" style="${baseStyle}">
+            <div contenteditable="true" onblur="updateSlideField('title', this.innerText)"
+              class="ppt-placeholder px-3 py-3 rounded-lg font-extrabold text-tvu-accent text-xl sm:text-3xl border-b-4 border-tvu-accent" style="${messTitleStyle}">${s.title}</div>
+            <div contenteditable="true" onblur="updateSlideField('subtitle', this.innerText)"
+              class="ppt-placeholder px-3 py-2 rounded-lg text-slate-600" style="font-size:${bodySizePx}px; ${messBodyStyle}">${s.subtitle}</div>
+          </div>`;
+      } else if (s.layout === 'two-content') {
+        html = `
+          <div class="flex flex-col h-full gap-3" style="${baseStyle}">
+            <div contenteditable="true" onblur="updateSlideField('title', this.innerText)"
+              class="ppt-placeholder px-3 py-2 rounded-lg font-extrabold text-tvu-heading text-lg sm:text-xl" style="${messTitleStyle}">${s.title}</div>
+            <div class="grid grid-cols-2 gap-3 flex-1">
+              <div contenteditable="true" onblur="updateSlideField('body1', this.innerText)"
+                class="ppt-placeholder p-2.5 rounded-lg text-tvu-body overflow-y-auto" style="font-size:${bodySizePx - 1}px; ${messBodyStyle}">${formatBodyHtml(s.body1, s.listStyle)}</div>
+              <div contenteditable="true" onblur="updateSlideField('body2', this.innerText)"
+                class="ppt-placeholder p-2.5 rounded-lg text-tvu-body overflow-y-auto" style="font-size:${bodySizePx - 1}px;">${formatBodyHtml(s.body2, s.listStyle)}</div>
+            </div>
+          </div>`;
+      } else if (s.layout === 'comparison') {
+        html = `
+          <div class="flex flex-col h-full gap-2.5" style="${baseStyle}">
+            <div contenteditable="true" onblur="updateSlideField('title', this.innerText)"
+              class="ppt-placeholder px-3 py-1.5 rounded-lg font-extrabold text-tvu-heading text-lg" style="${messTitleStyle}">${s.title}</div>
+            <div class="grid grid-cols-2 gap-3 flex-1">
+              <div class="flex flex-col gap-1.5">
+                <div class="px-2 py-1 rounded bg-blue-100 text-tvu-heading font-bold text-xs text-center">Nhóm A</div>
+                <div contenteditable="true" onblur="updateSlideField('body1', this.innerText)"
+                  class="ppt-placeholder flex-1 p-2 rounded-lg text-tvu-body" style="font-size:${bodySizePx - 2}px; ${messBodyStyle}">${formatBodyHtml(s.body1, s.listStyle)}</div>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <div class="px-2 py-1 rounded bg-blue-100 text-tvu-heading font-bold text-xs text-center">Nhóm B</div>
+                <div contenteditable="true" onblur="updateSlideField('body2', this.innerText)"
+                  class="ppt-placeholder flex-1 p-2 rounded-lg text-tvu-body" style="font-size:${bodySizePx - 2}px;">${formatBodyHtml(s.body2, s.listStyle)}</div>
+              </div>
+            </div>
+          </div>`;
+      } else if (s.layout === 'title-only') {
+        html = `
+          <div class="flex flex-col h-full" style="${baseStyle}">
+            <div contenteditable="true" onblur="updateSlideField('title', this.innerText)"
+              class="ppt-placeholder px-3 py-2 rounded-lg font-extrabold text-tvu-heading text-lg sm:text-2xl" style="${messTitleStyle}">${s.title}</div>
+            <div class="flex-1 flex items-center justify-center text-xs text-slate-400 italic">Vùng trống để chèn biểu đồ, hình ảnh hoặc Text Box</div>
+          </div>`;
+      } else if (s.layout === 'blank') {
+        html = `
+          <div class="flex flex-col items-center justify-center h-full text-xs text-slate-400 italic">
+            Slide trống (Blank Layout) — Hãy vào thẻ Insert &gt; Text Box để thêm văn bản tự do!
+          </div>`;
+      } else if (s.layout === 'content-caption') {
+        html = `
+          <div class="grid grid-cols-12 gap-3 h-full" style="${baseStyle}">
+            <div class="col-span-5 flex flex-col gap-2">
+              <div contenteditable="true" onblur="updateSlideField('title', this.innerText)"
+                class="ppt-placeholder p-2 rounded-lg font-extrabold text-tvu-heading text-base" style="${messTitleStyle}">${s.title}</div>
+              <div contenteditable="true" onblur="updateSlideField('subtitle', this.innerText)"
+                class="ppt-placeholder flex-1 p-2 rounded-lg text-xs text-slate-600" style="${messBodyStyle}">${s.subtitle}</div>
+            </div>
+            <div contenteditable="true" onblur="updateSlideField('body1', this.innerText)"
+              class="col-span-7 ppt-placeholder p-3 rounded-lg text-tvu-body" style="font-size:${bodySizePx - 1}px;">${formatBodyHtml(s.body1, s.listStyle)}</div>
+          </div>`;
+      } else if (s.layout === 'picture-caption') {
+        html = `
+          <div class="grid grid-cols-12 gap-3 h-full" style="${baseStyle}">
+            <div class="col-span-5 flex flex-col gap-2">
+              <div contenteditable="true" onblur="updateSlideField('title', this.innerText)"
+                class="ppt-placeholder p-2 rounded-lg font-extrabold text-tvu-heading text-base" style="${messTitleStyle}">${s.title}</div>
+              <div contenteditable="true" onblur="updateSlideField('subtitle', this.innerText)"
+                class="ppt-placeholder flex-1 p-2 rounded-lg text-xs text-slate-600" style="${messBodyStyle}">${s.subtitle}</div>
+            </div>
+            <div class="col-span-7 rounded-xl border-2 border-dashed border-blue-300 bg-tvu-soft flex flex-col items-center justify-center p-4 text-tvu-accent">
+              <svg class="w-10 h-10 mb-1" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <circle cx="8.5" cy="9.5" r="1.5" />
+                <path d="M21 15l-5-5L5 20" />
+              </svg>
+              <span class="text-xs font-bold">Khung hình ảnh (Picture Placeholder)</span>
+            </div>
+          </div>`;
+      }
+
+      // Render thêm các Text Box đã chèn qua Insert > Text Box
+      const tbHtml = (s.textBoxes || []).map((tb, i) => `
+        <div contenteditable="true" onblur="updateTextBox(${i}, this.innerText)"
+          class="absolute px-3 py-1.5 rounded-md border-2 border-dashed border-tvu-accent bg-blue-50/95 text-tvu-heading text-xs font-bold shadow-md cursor-text"
+          style="bottom: ${14 + i * 38}px; right: ${16 + i * 14}px; max-width: 65%;">
+          ${tb}
+        </div>
+      `).join('');
+
+      canvas.innerHTML = html + tbHtml;
+      renderThumbnails();
+      renderLayoutGrid();
+    }
+
+    function selectSlide(idx) {
+      currentSlideIdx = idx;
+      renderSlideCanvas();
+    }
+
+    function updateSlideField(field, value) {
+      pptSlides[currentSlideIdx][field] = value.replace(/^[•\d.]+\s*/gm, '').trim();
+      renderThumbnails();
+    }
+
+    function updateTextBox(tbIdx, value) {
+      pptSlides[currentSlideIdx].textBoxes[tbIdx] = value.trim();
+    }
+
+    function changeSlideLayout(layoutId) {
+      pptSlides[currentSlideIdx].layout = layoutId;
+      pptSlides[currentSlideIdx].messedUp = false;
+      closeAllDropdowns();
+      renderSlideCanvas();
+      showToast('Đã đổi Slide Layout sang: ' + OFFICE_LAYOUTS.find(l => l.id === layoutId).name);
+    }
+
+    function addNewSlide() {
+      const newSlide = {
+        id: nextSlideId++,
+        layout: 'title-content',
+        title: 'Slide mới #' + (pptSlides.length + 1),
+        subtitle: 'Nhập tiêu đề phụ tại đây',
+        body1: 'Ý chính 1\nÝ chính 2',
+        body2: 'Nội dung bổ sung',
+        hidden: false,
+        messedUp: false,
+        fontFamily: '"Be Vietnam Pro", sans-serif',
+        fontSize: 18,
+        listStyle: 'bullet',
+        lineHeight: 1.6,
+        textBoxes: []
+      };
+      pptSlides.splice(currentSlideIdx + 1, 0, newSlide);
+      currentSlideIdx = currentSlideIdx + 1;
+      renderSlideCanvas();
+      showToast('Đã thêm Slide mới (Home > New Slide / Ctrl + M).');
+    }
+
+    function duplicateCurrentSlide(idx = currentSlideIdx) {
+      const copy = JSON.parse(JSON.stringify(pptSlides[idx]));
+      copy.id = nextSlideId++;
+      copy.title = copy.title + ' (Bản sao)';
+      pptSlides.splice(idx + 1, 0, copy);
+      currentSlideIdx = idx + 1;
+      renderSlideCanvas();
+      showToast('Đã nhân bản slide (Duplicate Selected Slides).');
+    }
+
+    function deleteCurrentSlide(idx = currentSlideIdx) {
+      if (pptSlides.length <= 1) {
+        showToast('Cần giữ lại ít nhất 1 slide trong bài thuyết trình.');
+        return;
+      }
+      pptSlides.splice(idx, 1);
+      currentSlideIdx = Math.max(0, Math.min(currentSlideIdx, pptSlides.length - 1));
+      renderSlideCanvas();
+      showToast('Đã xóa slide thành công.');
+    }
+
+    function toggleHideCurrentSlide(idx = currentSlideIdx) {
+      pptSlides[idx].hidden = !pptSlides[idx].hidden;
+      renderSlideCanvas();
+      showToast(pptSlides[idx].hidden
+        ? `Đã ẨN Slide ${idx + 1} (sẽ bị bỏ qua khi trình chiếu).`
+        : `Đã HIỆN lại Slide ${idx + 1}.`);
+    }
+
+    function messUpCurrentSlide() {
+      pptSlides[currentSlideIdx].messedUp = true;
+      renderSlideCanvas();
+      showToast('Các Placeholder đã bị lệch vị trí & đổi màu! Hãy nhấn nút "Reset" để phục hồi.');
+    }
+
+    function resetCurrentSlide(idx = currentSlideIdx) {
+      pptSlides[idx].messedUp = false;
+      pptSlides[idx].fontFamily = '"Be Vietnam Pro", sans-serif';
+      pptSlides[idx].fontSize = 18;
+      pptSlides[idx].lineHeight = 1.6;
+      renderSlideCanvas();
+      showToast('Home > Slides > Reset: Đã phục hồi kích cỡ, vị trí và định dạng Placeholder về ban đầu!');
+    }
+
+    function applySlideFormat(prop, value) {
+      pptSlides[currentSlideIdx][prop] = prop === 'fontSize' || prop === 'lineHeight' ? Number(value) : value;
+      renderSlideCanvas();
+    }
+
+    function cycleListStyle() {
+      const order = ['bullet', 'number', 'none'];
+      const cur = pptSlides[currentSlideIdx].listStyle;
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      pptSlides[currentSlideIdx].listStyle = next;
+      const labels = { bullet: '•≡ Bullet', number: '1. Numbering', none: '≡ Thường' };
+      document.getElementById('btnListStyle').textContent = labels[next];
+      renderSlideCanvas();
+    }
+
+    function addTextBoxToSlide() {
+      const s = pptSlides[currentSlideIdx];
+      if (s.textBoxes.length >= 3) {
+        showToast('Đã đạt tối đa 3 Text Box mẫu trên slide này.');
+        return;
+      }
+      s.textBoxes.push('Text Box #' + (s.textBoxes.length + 1) + ' (Nhấp để sửa)');
+      renderSlideCanvas();
+      showToast('Đã chèn Text Box mới (Insert > Text > Text Box).');
+    }
+
+    function clearTextBoxes() {
+      pptSlides[currentSlideIdx].textBoxes = [];
+      renderSlideCanvas();
+      showToast('Đã xóa các Text Box bổ sung trên slide hiện tại.');
+    }
+
+    // Menu ngữ cảnh chuột phải trên thumbnail
+    function openContextMenu(e, idx) {
+      e.preventDefault();
+      e.stopPropagation();
+      contextTargetIdx = idx;
+      currentSlideIdx = idx;
+      renderSlideCanvas();
+
+      const menu = document.getElementById('pptContextMenu');
+      menu.classList.remove('hidden');
+      const x = Math.min(e.clientX, window.innerWidth - 210);
+      const y = Math.min(e.clientY, window.innerHeight - 210);
+      menu.style.left = x + 'px';
+      menu.style.top = y + 'px';
+    }
+
+    function ctxAction(action) {
+      closeAllDropdowns();
+      if (action === 'new') addNewSlide();
+      else if (action === 'duplicate') duplicateCurrentSlide(contextTargetIdx);
+      else if (action === 'delete') deleteCurrentSlide(contextTargetIdx);
+      else if (action === 'hide') toggleHideCurrentSlide(contextTargetIdx);
+      else if (action === 'reset') resetCurrentSlide(contextTargetIdx);
+    }
+
+    // Phím tắt Ctrl + M để thêm slide mới (chỉ kích hoạt khi người dùng không đang gõ chữ)
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        addNewSlide();
+      }
+      if (e.key === 'Escape') {
+        closeSlideShowModal();
+        closeAllDropdowns();
+      }
+    });
+
+    // Chạy thử Slide Show (tự động bỏ qua các slide bị Hide)
+    let visibleShowSlides = [];
+    let ssIndex = 0;
+
+    function openSlideShowModal() {
+      visibleShowSlides = pptSlides
+        .map((s, originalIdx) => ({ ...s, originalNum: originalIdx + 1 }))
+        .filter(s => !s.hidden);
+
+      if (!visibleShowSlides.length) {
+        showToast('Tất cả các slide đều đang bị ẩn! Hãy bỏ ẩn ít nhất 1 slide để trình chiếu.');
+        return;
+      }
+      ssIndex = 0;
+      document.getElementById('slideShowModal').classList.remove('hidden');
+      const hiddenCount = pptSlides.length - visibleShowSlides.length;
+      document.getElementById('ssSkippedNote').textContent = hiddenCount > 0
+        ? `ℹ Đã tự động bỏ qua ${hiddenCount} slide đang ở trạng thái Ẩn (Hide Slide).`
+        : 'ℹ Hiện chưa có slide nào bị ẩn. Hãy thử ẩn 1 slide rồi chạy lại trình chiếu!';
+      renderSlideShowStage();
+    }
+
+    function closeSlideShowModal() {
+      document.getElementById('slideShowModal').classList.add('hidden');
+    }
+
+    function navSlideShow(dir) {
+      ssIndex = Math.max(0, Math.min(visibleShowSlides.length - 1, ssIndex + dir));
+      renderSlideShowStage();
+    }
+
+    function renderSlideShowStage() {
+      const s = visibleShowSlides[ssIndex];
+      document.getElementById('ssCounter').textContent = `Đang trình chiếu: Slide gốc #${s.originalNum} (${ssIndex + 1} / ${visibleShowSlides.length} slide hiển thị)`;
+      const stage = document.getElementById('ssStage');
+      stage.innerHTML = `
+        <div class="absolute top-0 left-0 right-0 h-2.5 bg-tvu-accent"></div>
+        <div style="font-family: ${s.fontFamily}; line-height: ${s.lineHeight};" class="space-y-4">
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-tvu-heading">${s.title}</h2>
+          ${s.layout === 'title-slide' || s.layout === 'section-header'
+            ? `<p class="text-lg sm:text-xl text-blue-700">${s.subtitle}</p>`
+            : `<div class="text-base sm:text-xl text-tvu-body space-y-2">${formatBodyHtml(s.body1, s.listStyle)}</div>`
+          }
+        </div>
+        <div class="absolute bottom-4 right-6 text-xs font-bold text-slate-400">Slide #${s.originalNum}</div>
+      `;
+    }
+
+    /* -------------------------------------------------------------------------
+       4. MÔ PHỎNG 14.3.1: THEMES & VARIANTS
+       ------------------------------------------------------------------------- */
+    const THEME_PRESETS = {
+      academic: { label: 'Xanh Học Thuật', bg: '#FFFFFF', bar: '#2563EB', title: '#0B2D6B', cardBg: '#EFF6FF' },
+      classic: { label: 'Cổ Điển', bg: '#F8FAFC', bar: '#334155', title: '#0F172A', cardBg: '#F1F5F9' },
+      modern: { label: 'Hiện Đại', bg: '#ECFEFF', bar: '#0891B2', title: '#164E63', cardBg: '#FFFFFF' },
+      minimal: { label: 'Tối Giản', bg: '#FFFFFF', bar: '#6366F1', title: '#1E1B4B', cardBg: '#F5F3FF' }
+    };
+
+    function setDemoTheme(key) {
+      const t = THEME_PRESETS[key];
+      const slide = document.getElementById('themePreviewSlide');
+      slide.style.backgroundColor = t.bg;
+      document.getElementById('themeDecorBar').style.backgroundColor = t.bar;
+      document.getElementById('themeTitle').style.color = t.title;
+      document.getElementById('themeCardBox').style.backgroundColor = t.cardBg;
+      document.getElementById('themeTag').textContent = 'Theme: ' + t.label;
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        const active = btn.dataset.theme === key;
+        btn.className = active
+          ? 'theme-btn px-3 py-2 rounded-xl border-2 border-tvu-accent bg-white text-left text-xs font-bold text-tvu-heading shadow-xs'
+          : 'theme-btn px-3 py-2 rounded-xl border border-tvu-border bg-white text-left text-xs font-bold text-tvu-heading hover:border-blue-400';
+      });
+    }
+
+    function setDemoVariant(type, val) {
+      if (type === 'color') {
+        document.getElementById('themeDecorBar').style.backgroundColor = val;
+        document.getElementById('themeTitle').style.color = val;
+      } else if (type === 'font') {
+        document.getElementById('themePreviewSlide').style.fontFamily = val;
+      } else if (type === 'effect') {
+        const box = document.getElementById('themeCardBox');
+        box.style.boxShadow = val === 'shadow' ? '0 10px 25px -5px rgba(37, 99, 235, 0.25)'
+          : val === 'glass' ? 'inset 0 2px 4px rgba(255,255,255,0.9), 0 6px 12px rgba(11,45,107,0.18)'
+          : 'none';
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       5. MÔ PHỎNG 14.3.2: FORMAT BACKGROUND
+       ------------------------------------------------------------------------- */
+    let bgSolidColor = '#DBEAFE';
+    let bgGradientVal = 'linear-gradient(135deg, #EFF6FF 0%, #60A5FA 100%)';
+    let bgPictureKey = 'waves';
+    let bgPatternClass = 'pattern-stripes';
+
+    function setBgSolidColor(color) {
+      bgSolidColor = color;
+      updateBgSim();
+    }
+    function setBgGradient(grad) {
+      bgGradientVal = grad;
+      updateBgSim();
+    }
+    function setBgPicture(key) {
+      bgPictureKey = key;
+      updateBgSim();
+    }
+    function setBgPattern(cls) {
+      bgPatternClass = cls;
+      updateBgSim();
+    }
+
+    function updateBgSim() {
+      const mode = document.querySelector('input[name="bgFillType"]:checked').value;
+      const fillLayer = document.getElementById('bgFillLayer');
+      const graphicsLayer = document.getElementById('bgGraphicsLayer');
+      const hideGraphics = document.getElementById('chkHideBgGraphics').checked;
+      const trans = Number(document.getElementById('bgTransSlider').value);
+
+      document.getElementById('bgTransVal').textContent = trans + '%';
+      graphicsLayer.style.opacity = hideGraphics ? '0' : '1';
+
+      // Ẩn/hiện các bảng tùy chọn phụ
+      ['Solid', 'Gradient', 'Picture', 'Pattern'].forEach(k => {
+        document.getElementById('bgSub' + k).classList.toggle('hidden', mode !== k.toLowerCase());
+      });
+
+      // Reset style nền
+      fillLayer.className = 'absolute inset-0 transition-all duration-300';
+      fillLayer.style.backgroundImage = '';
+      fillLayer.style.backgroundColor = '';
+      fillLayer.style.opacity = '1';
+
+      let status = '';
+      if (mode === 'solid') {
+        fillLayer.style.backgroundColor = bgSolidColor;
+        fillLayer.style.opacity = String((100 - trans) / 100);
+        status = `Solid fill · Độ trong suốt (Transparency): ${trans}%`;
+      } else if (mode === 'gradient') {
+        fillLayer.style.backgroundImage = bgGradientVal;
+        status = 'Gradient fill · Chuyển sắc sáng sang tối';
+      } else if (mode === 'picture') {
+        if (bgPictureKey === 'waves') {
+          fillLayer.style.backgroundImage = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 450'%3E%3Crect width='800' height='450' fill='%23EFF6FF'/%3E%3Cpath d='M0 300 Q200 220 400 300 T800 280 L800 450 L0 450 Z' fill='%23BFDBFE'/%3E%3Cpath d='M0 360 Q220 310 460 370 T800 340 L800 450 L0 450 Z' fill='%2360A5FA' opacity='0.55'/%3E%3C/svg%3E")`;
+          fillLayer.style.backgroundSize = 'cover';
+        } else {
+          fillLayer.style.backgroundImage = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 225'%3E%3Crect width='400' height='225' fill='%23F0F9FF'/%3E%3Cpolygon points='0,0 160,0 80,140' fill='%23BAE6FD' opacity='0.6'/%3E%3Cpolygon points='400,225 220,225 320,90' fill='%2393C5FD' opacity='0.55'/%3E%3C/svg%3E")`;
+          fillLayer.style.backgroundSize = 'cover';
+        }
+        status = 'Picture or texture fill · Nền đồ họa SVG';
+      } else if (mode === 'pattern') {
+        fillLayer.classList.add(bgPatternClass);
+        status = 'Pattern fill · Hoa văn lặp lại';
+      }
+
+      if (hideGraphics) status += ' · (Đã ẩn họa tiết góc)';
+      document.getElementById('bgStatusText').textContent = 'Chế độ hiện tại: ' + status;
+    }
+
+    /* -------------------------------------------------------------------------
+       6. MÔ PHỎNG 14.3.3: HEADER & FOOTER (APPLY VS APPLY TO ALL)
+       ------------------------------------------------------------------------- */
+    let activeHfSlide = 1;
+
+    function selectHfSlide(num) {
+      activeHfSlide = num;
+      [1, 2].forEach(n => {
+        const card = document.getElementById('hfSlideCard' + n);
+        const badge = document.getElementById('hfBadge' + n);
+        if (n === num) {
+          card.classList.add('border-tvu-accent');
+          card.classList.remove('border-tvu-border');
+          badge.className = 'text-tvu-accent';
+        } else {
+          card.classList.remove('border-tvu-accent');
+          card.classList.add('border-tvu-border');
+          badge.className = 'text-transparent';
+        }
+      });
+    }
+
+    function buildFooterMarkup(slideNum) {
+      const showDate = document.getElementById('hfDateChk').checked;
+      const dateMode = document.querySelector('input[name="hfDateMode"]:checked').value;
+      const dateStr = dateMode === 'auto'
+        ? document.getElementById('hfAutoDateText').textContent
+        : document.getElementById('hfFixedDateInput').value;
+      const showNum = document.getElementById('hfNumChk').checked;
+      const showText = document.getElementById('hfTextChk').checked;
+      const footerText = document.getElementById('hfTextInput').value;
+
+      if (!showDate && !showNum && !showText) {
+        return '<span class="text-slate-400 italic w-full text-center">(Đã tắt toàn bộ mục Footer)</span>';
+      }
+      return `
+        <span>${showDate ? dateStr : ''}</span>
+        <span class="truncate px-1">${showText ? footerText : ''}</span>
+        <span>${showNum ? slideNum : ''}</span>
+      `;
+    }
+
+    function applyFooterSim(applyAll) {
+      const hideOnTitle = document.getElementById('hfHideTitleChk').checked;
+      const targets = applyAll ? [1, 2] : [activeHfSlide];
+
+      targets.forEach(num => {
+        const el = document.getElementById('hfFooter' + num);
+        if (num === 1 && hideOnTitle) {
+          el.innerHTML = '<span class="text-amber-600 italic w-full text-center">(Ẩn trên Title Slide)</span>';
+        } else {
+          el.innerHTML = buildFooterMarkup(num);
+        }
+      });
+
+      showToast(applyAll
+        ? 'Đã nhấn Apply to All: Áp dụng Footer cho toàn bộ slide!'
+        : `Đã nhấn Apply: Chỉ áp dụng Footer cho Slide ${activeHfSlide}.`);
+    }
+
+    /* -------------------------------------------------------------------------
+       7. MÔ PHỎNG 14.3.4: SLIDE MASTER ĐỒNG BỘ 3 SLIDE CON
+       ------------------------------------------------------------------------- */
+    function toggleSlideMasterMode(isOpen) {
+      const badge = document.getElementById('masterModeBadge');
+      const btnOpen = document.getElementById('btnOpenMaster');
+      const btnClose = document.getElementById('btnCloseMaster');
+      const controls = document.getElementById('masterControls');
+      const lockHint = document.getElementById('masterLockHint');
+      const editorBox = document.getElementById('masterEditorBox');
+
+      if (isOpen) {
+        badge.textContent = 'Chế độ: SLIDE MASTER VIEW';
+        badge.className = 'px-2.5 py-1 rounded-md bg-tvu-accent text-white text-xs font-extrabold';
+        btnOpen.classList.add('hidden');
+        btnClose.classList.remove('hidden');
+        controls.classList.remove('opacity-50', 'pointer-events-none');
+        lockHint.classList.add('hidden');
+        editorBox.classList.replace('border-blue-300', 'border-tvu-accent');
+        showToast('Đang ở chế độ Slide Master! Hãy thử đổi màu, font hoặc logo để xem 3 slide con đồng bộ.');
+      } else {
+        badge.textContent = 'Chế độ: Normal View';
+        badge.className = 'px-2.5 py-1 rounded-md bg-blue-100 text-tvu-heading text-xs font-extrabold';
+        btnOpen.classList.remove('hidden');
+        btnClose.classList.add('hidden');
+        controls.classList.add('opacity-50', 'pointer-events-none');
+        lockHint.classList.remove('hidden');
+        editorBox.classList.replace('border-tvu-accent', 'border-blue-300');
+        showToast('Đã đóng Slide Master (Close Master View) — quay về chế độ soạn thảo thường.');
+      }
+    }
+
+    function updateMasterStyle(prop, val) {
+      const children = document.querySelectorAll('.master-child');
+      children.forEach(card => {
+        card.classList.remove('sync-pulse');
+        void card.offsetWidth; // trigger reflow
+        card.classList.add('sync-pulse');
+
+        if (prop === 'titleColor') {
+          card.querySelector('.master-title').style.color = val;
+        } else if (prop === 'font') {
+          card.style.fontFamily = val;
+        } else if (prop === 'bg') {
+          card.style.backgroundColor = val;
+        } else if (prop === 'logo') {
+          card.querySelector('.master-logo').style.display = val ? 'inline-block' : 'none';
+        }
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       8. PHẦN 4: 5 CÂU HỎI CỦNG CỐ & CHẤM ĐIỂM TỨC THÌ
+       ------------------------------------------------------------------------- */
+    const QUIZ_DATA = [
+      {
+        q: 'Câu 1: Theo nguyên tắc trình bày slide hiệu quả (14.1.1), cỡ chữ tối thiểu nên sử dụng cho tiêu đề và nội dung lần lượt là bao nhiêu?',
+        options: [
+          'Tiêu đề tối thiểu 18pt, nội dung tối thiểu 12pt',
+          'Tiêu đề tối thiểu 24pt, nội dung tối thiểu 18pt',
+          'Tiêu đề tối thiểu 32pt, nội dung tối thiểu 24pt',
+          'Tiêu đề tối thiểu 20pt, nội dung tối thiểu 14pt'
+        ],
+        correct: 1,
+        explain: 'Trong MS PowerPoint, để người ngồi cuối phòng học đọc rõ, cỡ chữ tối thiểu cần đạt 24pt cho tiêu đề và 18pt cho nội dung chính.'
+      },
+      {
+        q: 'Câu 2: Tổ hợp phím tắt nào dùng để thêm nhanh một slide mới vào bài thuyết trình?',
+        options: ['Ctrl + N', 'Ctrl + S', 'Ctrl + M', 'Ctrl + D'],
+        correct: 2,
+        explain: 'Phím tắt Ctrl + M thêm nhanh một slide mới (New Slide). Lưu ý: Ctrl + N là tạo mới hoàn toàn một tệp trình chiếu (Presentation).'
+      },
+      {
+        q: 'Câu 3: Khi các ô giữ chỗ (Placeholder) trên slide bị kéo lệch vị trí hoặc sai định dạng, ta dùng lệnh nào để phục hồi về trạng thái ban đầu?',
+        options: [
+          'Home > Slides > Layout',
+          'Home > Slides > Reset',
+          'Design > Themes > Reset',
+          'Insert > Text > Text Box'
+        ],
+        correct: 1,
+        explain: 'Lệnh Home > nhóm Slides > Reset cho phép phục hồi kích cỡ, vị trí và định dạng của các placeholder về đúng chuẩn của Layout ban đầu.'
+      },
+      {
+        q: 'Câu 4: Chức năng Hide Slide (Slide Show > Hide Slide) có tác dụng gì?',
+        options: [
+          'Xóa vĩnh viễn slide khỏi tệp PowerPoint',
+          'Khóa không cho người khác chỉnh sửa nội dung slide',
+          'Ẩn slide khi trình chiếu mà không cần xóa slide khỏi bài',
+          'Ẩn phần Footer trên slide tiêu đề'
+        ],
+        correct: 2,
+        explain: 'Hide Slide giúp bỏ qua slide đó lúc chạy trình chiếu (Slide Show) nhưng vẫn giữ nguyên nội dung trong tệp để dùng khi cần.'
+      },
+      {
+        q: 'Câu 5: Để định dạng đồng bộ phông chữ, màu sắc, logo cho toàn bộ các slide con trong bài thuyết trình, ta mở chế độ Slide Master bằng đường dẫn nào?',
+        options: [
+          'View > Master Views > Slide Master',
+          'Design > Customize > Slide Master',
+          'Home > Slides > Slide Master',
+          'Insert > Header & Footer > Slide Master'
+        ],
+        correct: 0,
+        explain: 'Đường dẫn chuẩn là thẻ View > nhóm Master Views > Slide Master. Sau khi định dạng xong, chọn Close Master View để đóng.'
+      }
+    ];
+
+    let quizAnswers = {};
+    let showExplainAll = false;
+
+    function renderQuiz() {
+      const container = document.getElementById('quizContainer');
+      container.innerHTML = QUIZ_DATA.map((item, qIdx) => {
+        const chosen = quizAnswers[qIdx];
+        const isAnswered = chosen !== undefined;
+        return `
+          <div class="rounded-2xl border border-tvu-border bg-white p-5 shadow-xs space-y-3">
+            <p class="font-bold text-tvu-heading text-sm sm:text-base">${item.q}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${item.options.map((opt, oIdx) => {
+                let cls = 'border-tvu-border bg-tvu-soft/50 text-tvu-body hover:bg-blue-50 hover:border-blue-300';
+                let mark = '';
+                if (isAnswered) {
+                  if (oIdx === item.correct) {
+                    cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+                    mark = ' ✓';
+                  } else if (oIdx === chosen && chosen !== item.correct) {
+                    cls = 'border-red-400 bg-red-50 text-red-800 font-bold';
+                    mark = ' ✕';
+                  }
+                }
+                const letter = ['A', 'B', 'C', 'D'][oIdx];
+                return `
+                  <button type="button" onclick="selectQuizOption(${qIdx}, ${oIdx})"
+                    class="text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition flex items-start gap-2 ${cls}">
+                    <span class="font-extrabold shrink-0">${letter}.</span>
+                    <span>${opt}${mark}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="quiz-explain ${showExplainAll ? '' : 'hidden'} rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-2.5 text-xs text-tvu-heading leading-relaxed">
+              <strong>Giải thích:</strong> ${item.explain}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Cập nhật điểm số
+      let score = 0;
+      QUIZ_DATA.forEach((item, idx) => {
+        if (quizAnswers[idx] === item.correct) score++;
+      });
+      document.getElementById('quizScoreBadge').textContent = `${score} / ${QUIZ_DATA.length}`;
+    }
+
+    function selectQuizOption(qIdx, oIdx) {
+      quizAnswers[qIdx] = oIdx;
+      renderQuiz();
+    }
+
+    function toggleAllExplanations() {
+      showExplainAll = !showExplainAll;
+      document.getElementById('btnToggleExplain').textContent = showExplainAll
+        ? '🙈 Ẩn giải thích chi tiết'
+        : '👁 Hiện giải thích chi tiết';
+      renderQuiz();
+    }
+
+    function resetQuiz() {
+      quizAnswers = {};
+      renderQuiz();
+      showToast('Đã đặt lại bài kiểm tra nhanh.');
+    }
+
+    /* -------------------------------------------------------------------------
+       9. KHỞI TẠO KHI TẢI TRANG
+       ------------------------------------------------------------------------- */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Hiển thị ngày hôm nay cho mục Update automatically (14.3.3)
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      document.getElementById('hfAutoDateText').textContent = `${dd}/${mm}/${yyyy}`;
+
+      renderSlideCanvas();
+      updateBgSim();
+      renderQuiz();
+      updateScrollProgress();
+    });
+  </script>
+</body>
+</html>
