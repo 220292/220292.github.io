@@ -8,11 +8,13 @@
     .panel { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
     .left { width: 320px; flex-shrink: 0; }
     .right { flex-grow: 1; }
-    input, textarea, select, button { width: 100%; padding: 10px; margin-top: 8px; margin-bottom: 15px; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
+    input, textarea, select, button { width: 100%; padding: 10px; margin-top: 8px; margin-bottom: 12px; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
     button { background: #1a73e8; color: white; border: none; font-weight: bold; cursor: pointer; }
     button:hover { background: #1557b0; }
+    button.secondary { background: #188038; }
+    button.secondary:hover { background: #13682d; }
     button.danger { background: #d93025; }
-    #qrcode { display: flex; justify-content: center; margin: 15px 0; min-height: 200px; align-items: center; }
+    #qrcode { display: flex; justify-content: center; margin: 15px 0; min-height: 50px; align-items: center; }
     .question-title { font-size: 28px; font-weight: bold; color: #1a73e8; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
     .card { background: #e8f0fe; padding: 15px; border-radius: 8px; margin-bottom: 10px; font-size: 20px; animation: fadeIn 0.3s; }
     .bar-wrap { margin-bottom: 15px; }
@@ -26,7 +28,8 @@
 
 <div class="panel left">
   <h3>1. Mã QR cho thí sinh</h3>
-  <input type="text" id="playUrlInput" value="https://220292.github.io/tuongtac_play.html" oninput="generateQR()">
+  <input type="text" id="playUrlInput" value="https://github.io" placeholder="Dán link trang play vào đây...">
+  <button class="secondary" onclick="generateQR()">Tạo mã QR</button>
   <div id="qrcode"></div>
 
   <hr>
@@ -54,6 +57,25 @@
   <div id="resultsArea"></div>
 </div>
 
+<script>
+  // Hàm tạo mã QR chạy độc lập, bấm là hiện ngay
+  function generateQR() {
+    const url = document.getElementById('playUrlInput').value.trim();
+    const qrContainer = document.getElementById('qrcode');
+    if (url) {
+      const qrApi = "https://qrserver.com" + encodeURIComponent(url);
+      qrContainer.innerHTML = `<img src="${qrApi}" alt="Mã QR" style="border: 1px solid #eee; padding: 8px; border-radius: 8px;">`;
+    } else {
+      alert("Vui lòng dán đường link trước khi tạo QR!");
+    }
+  }
+
+  function toggleOptionsInput() {
+    const mode = document.getElementById('modeSelect').value;
+    document.getElementById('optionsBox').style.display = mode === 'choice' ? 'block' : 'none';
+  }
+</script>
+
 <script type="module">
   import { initializeApp } from "https://gstatic.com";
   import { getDatabase, ref, set, onValue, remove } from "https://gstatic.com";
@@ -71,25 +93,6 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
   const sessionRef = ref(db, 'live_session');
-
-  window.toggleOptionsInput = () => {
-    const mode = document.getElementById('modeSelect').value;
-    document.getElementById('optionsBox').style.display = mode === 'choice' ? 'block' : 'none';
-  };
-
-  window.generateQR = () => {
-    const url = document.getElementById('playUrlInput').value.trim();
-    const qrContainer = document.getElementById('qrcode');
-    if (url) {
-      const qrApi = `https://qrserver.com{encodeURIComponent(url)}`;
-      qrContainer.innerHTML = `<img src="${qrApi}" alt="Mã QR" style="border: 1px solid #eee; padding: 8px; border-radius: 8px;">`;
-    } else {
-      qrContainer.innerHTML = '';
-    }
-  };
-
-  // Tự động tạo QR ngay khi mở trang
-  generateQR();
 
   window.publishQuestion = () => {
     const mode = document.getElementById('modeSelect').value;
