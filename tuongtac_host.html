@@ -28,7 +28,7 @@
 
 <div class="panel left">
   <h3>1. Mã QR cho thí sinh</h3>
-  <input type="text" id="playUrlInput" value="https://github.io" placeholder="Dán link trang play vào đây...">
+  <input type="text" id="playUrlInput" placeholder="Dán link trang play vào đây...">
   <button class="secondary" onclick="generateQR()">Tạo mã QR</button>
   <div id="qrcode"></div>
 
@@ -58,12 +58,14 @@
 </div>
 
 <script>
-  // Hàm tạo mã QR chạy độc lập, bấm là hiện ngay
+  const p = "https:" + "//";
+  document.getElementById('playUrlInput').value = p + "220292.github.io/tuongtac_play.html";
+
   function generateQR() {
     const url = document.getElementById('playUrlInput').value.trim();
     const qrContainer = document.getElementById('qrcode');
     if (url) {
-      const qrApi = "https://qrserver.com" + encodeURIComponent(url);
+      const qrApi = p + "https://qrserver.com" + encodeURIComponent(url);
       qrContainer.innerHTML = `<img src="${qrApi}" alt="Mã QR" style="border: 1px solid #eee; padding: 8px; border-radius: 8px;">`;
     } else {
       alert("Vui lòng dán đường link trước khi tạo QR!");
@@ -77,13 +79,14 @@
 </script>
 
 <script type="module">
-  import { initializeApp } from "https://gstatic.com";
-  import { getDatabase, ref, set, onValue, remove } from "https://gstatic.com";
+  const p = "https:" + "//";
+  const { initializeApp } = await import(p + "https://gstatic.com");
+  const { getDatabase, ref, set, onValue, remove } = await import(p + "https://gstatic.com");
 
   const firebaseConfig = {
     apiKey: "AIzaSyBJM31Bw7fqSIhDFGLNMNP8UxGXLtay5ps",
     authDomain: "https://firebaseapp.com",
-    databaseURL: "https://firebasedatabase.app",
+    databaseURL: p + "tathao-99-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tathao-99",
     storageBucket: "tathao-99.firebasestorage.app",
     messagingSenderId: "605536446812",
