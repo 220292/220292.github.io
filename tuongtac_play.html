@@ -25,12 +25,12 @@
 
 <script type="module">
   const p = "https:" + "//";
-  const { initializeApp } = await import(p + "https://gstatic.com");
-  const { getDatabase, ref, onValue, set } = await import(p + "https://gstatic.com");
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const { getDatabase, ref, onValue, set } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
 
   const firebaseConfig = {
     apiKey: "AIzaSyBJM31Bw7fqSIhDFGLNMNP8UxGXLtay5ps",
-    authDomain: "https://firebaseapp.com",
+    authDomain: "tathao-99.firebaseapp.com",
     databaseURL: p + "tathao-99-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tathao-99",
     storageBucket: "tathao-99.firebasestorage.app",
@@ -68,8 +68,10 @@
     const data = snapshot.val();
     if (!data) return;
 
-    if (currentQuestion !== data.question) {
-      currentQuestion = data.question;
+    const key = JSON.stringify([data.mode, data.question, data.options]);
+    if (currentQuestion !== key) {
+      currentQuestion = key;
+      document.getElementById('interactionArea').innerHTML = "";
       document.getElementById('statusMsg').innerText = "";
     }
 
@@ -84,10 +86,14 @@
         `;
       }
     } else if (data.mode === 'choice') {
-      const options = data.options || [];
-      area.innerHTML = options.map(opt => 
-        `<button class="option-btn" onclick="submitChoice('${opt.replace(/'/g, "\\'")}', this)">${opt}</button>`
-      ).join('');
+      if (area.children.length) return;
+      (data.options || []).forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = opt;
+        btn.onclick = () => submitChoice(opt, btn);
+        area.appendChild(btn);
+      });
     }
   });
 </script>
