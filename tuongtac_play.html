@@ -24,13 +24,14 @@
 </div>
 
 <script type="module">
-  import { initializeApp } from "https://gstatic.com";
-  import { getDatabase, ref, onValue, set } from "https://gstatic.com";
+  const p = "https:" + "//";
+  const { initializeApp } = await import(p + "https://gstatic.com");
+  const { getDatabase, ref, onValue, set } = await import(p + "https://gstatic.com");
 
   const firebaseConfig = {
     apiKey: "AIzaSyBJM31Bw7fqSIhDFGLNMNP8UxGXLtay5ps",
     authDomain: "https://firebaseapp.com",
-    databaseURL: "https://firebasedatabase.app",
+    databaseURL: p + "tathao-99-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tathao-99",
     storageBucket: "tathao-99.firebasestorage.app",
     messagingSenderId: "605536446812",
