@@ -65,7 +65,7 @@
     const url = document.getElementById('playUrlInput').value.trim();
     const qrContainer = document.getElementById('qrcode');
     if (url) {
-      const qrApi = p + "https://qrserver.com" + encodeURIComponent(url);
+      const qrApi = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" + encodeURIComponent(url);
       qrContainer.innerHTML = `<img src="${qrApi}" alt="Mã QR" style="border: 1px solid #eee; padding: 8px; border-radius: 8px;">`;
     } else {
       alert("Vui lòng dán đường link trước khi tạo QR!");
@@ -80,12 +80,12 @@
 
 <script type="module">
   const p = "https:" + "//";
-  const { initializeApp } = await import(p + "https://gstatic.com");
-  const { getDatabase, ref, set, onValue, remove } = await import(p + "https://gstatic.com");
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const { getDatabase, ref, set, onValue, remove } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
 
   const firebaseConfig = {
     apiKey: "AIzaSyBJM31Bw7fqSIhDFGLNMNP8UxGXLtay5ps",
-    authDomain: "https://firebaseapp.com",
+    authDomain: "tathao-99.firebaseapp.com",
     databaseURL: p + "tathao-99-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tathao-99",
     storageBucket: "tathao-99.firebasestorage.app",
@@ -115,6 +115,8 @@
     remove(ref(db, 'live_session/responses'));
   };
 
+  const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
   onValue(sessionRef, (snapshot) => {
     const data = snapshot.val();
     if (!data) return;
@@ -124,7 +126,7 @@
     const responses = data.responses ? Object.values(data.responses) : [];
 
     if (data.mode === 'text') {
-      resultsArea.innerHTML = responses.reverse().map(r => `<div class="card">💬 ${r.answer}</div>`).join('');
+      resultsArea.innerHTML = responses.reverse().map(r => `<div class="card">💬 ${esc(r.answer)}</div>`).join('');
     } else if (data.mode === 'choice') {
       const options = data.options || [];
       const total = responses.length;
@@ -133,7 +135,7 @@
         const percent = total === 0 ? 0 : Math.round((count / total) * 100);
         return `
           <div class="bar-wrap">
-            <div class="bar-label"><span>${opt}</span><span>${count} phiếu (${percent}%)</span></div>
+            <div class="bar-label"><span>${esc(opt)}</span><span>${count} phiếu (${percent}%)</span></div>
             <div class="bar-bg"><div class="bar-fill" style="width: ${percent}%"></div></div>
           </div>`;
       }).join('');
