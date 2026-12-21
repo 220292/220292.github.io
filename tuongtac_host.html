@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Màn hình giảng viên</title><link rel="stylesheet" href="tuongtac.css"></head>
+<body><div class="host">
+<aside>
+  <img id="qr" alt="Mã QR tham gia">
+  <input id="url" aria-label="Link trang học viên">
+  <label>Chế độ<select id="mode">
+    <option value="choice">Trắc nghiệm một đáp án</option>
+    <option value="multi">Chọn nhiều đáp án</option>
+    <option value="quiz">Đố vui tính điểm</option>
+    <option value="rating">Đánh giá 1–5 sao</option>
+    <option value="words">Đám mây từ khóa</option>
+    <option value="text">Trả lời tự do</option>
+  </select></label>
+  <label>Câu hỏi<textarea id="q" rows="2"></textarea></label>
+  <label id="optBox">Đáp án (mỗi dòng một đáp án)<textarea id="opts" rows="4">Đồng ý
+Không đồng ý</textarea></label>
+  <label id="corBox">Đáp án đúng là dòng số<input id="cor" type="number" min="1" value="1"></label>
+  <button id="send">Phát câu hỏi</button>
+  <button id="lock" class="alt">Khóa / mở trả lời</button>
+  <button id="show" class="alt">Công bố đáp án</button>
+  <button id="clear" class="alt">Xóa câu trả lời</button>
+  <button id="reset" class="alt">Bắt đầu buổi mới</button>
+</aside>
+<main>
+  <div class="stats"><span><b id="sOn">0</b>đang tham gia</span><span><b id="sAns">0</b>đã trả lời</span><span><b id="sRate">0%</b>tỷ lệ phản hồi</span><span><b id="sQ">0</b>câu đã hỏi</span></div>
+  <h1 id="title">Chưa có câu hỏi</h1><div id="result"></div>
+  <h2>Bảng xếp hạng đố vui</h2><table id="board"></table>
+  <h2>Lịch sử câu hỏi</h2><div id="hist"></div>
+  <button id="csv" class="alt">Tải kết quả (CSV)</button>
+</main></div>
+<script type="module">
+import { $, esc, db, ref, session, onValue, update, remove } from "./tuongtac_common.js";
+let d = {};
+const list = o => Object.values(o || {});
+const all = () => Object.entries({ ...d.history, ...(d.qid && { [d.qid]: d }) }).sort((a, b) => a[0] - b[0]).map(e => e[1]);
+const qr = () => $("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent($("url").value.trim());
+$("url").value = new URL("tuongtac_play.html", location.href).href;
+$("url").onchange = qr; qr();
+const form = () => {
+  $("optBox").hidden = !["choice", "multi", "quiz"].includes($("mode").value);
+  $("corBox").hidden = $("mode").value !== "quiz";
+};
+$("mode").onchange = form; form();
+const correct = () => localStorage.getItem("correct_" + d.qid) || d.correct || "";
+const archive = () => ({ mode: d.mode || "text", question: d.question || "", options: d.options || [], correct: correct(), responses: d.responses || null });
+
+$("send").onclick = () => {
+  const mode = $("mode").value, question = $("q").value.trim();
+  const options = $("optBox").hidden ? [] : [...new Set($("opts").value.split("\n").map(s => s.trim()).filter(Boolean))];
+  const answer = mode === "quiz" ? options[$("cor").value - 1] : "";
+  if (!question || (!$("optBox").hidden && options.length < 2) || answer === undefined)
+    return alert("Hãy nhập câu hỏi, ít nhất 2 đáp án khác nhau và số đáp án đúng hợp lệ.");
+  const qid = Date.now();
+  localStorage.setItem("correct_" + qid, answer);
+  update(session, { ...(d.qid && { ["history/" + d.qid]: archive() }), qid, mode, question, options, correct: "", open: true, reveal: false, responses: null });
+};
+$("lock").onclick = () => d.qid && update(session, { open: !d.open });
+$("show").onclick = () => d.qid && update(session, { open: false, reveal: true, correct: correct() });
+$("clear").onclick = () => remove(ref(db, "live_session/responses"));
+$("reset").onclick = () => confirm("Xóa toàn bộ câu hỏi, câu trả lời và điểm? Hãy tải CSV trước nếu cần.") && remove(session);
+
+function chart(x) {
+  const r = list(x.responses);
+  if (x.mode === "text") return r.map(a => `<div class="card"><b>${esc(a.name)}</b>: ${esc(a.answer)}</div>`).join("");
+  if (x.mode === "words") {
+    const n = new Map();
+    r.forEach(a => { const w = String(a.answer).toLowerCase(); n.set(w, (n.get(w) || 0) + 1); });
+    return `<div class="cloud">${[...n].map(([w, c]) => `<span style="font-size:${Math.min(18 + c * 10, 72)}px">${esc(w)}</span>`).join("")}</div>`;
+  }
+  const opts = x.mode === "rating" ? [1, 2, 3, 4, 5] : x.options || [];
+  const avg = x.mode === "rating" && r.length ? `<p>Trung bình: <b>${(r.reduce((s, a) => s + +a.answer, 0) / r.length).toFixed(1)} / 5</b></p>` : "";
+  return avg + opts.map(o => {
+    const c = r.filter(a => [].concat(a.answer).includes(o)).length, pc = r.length ? Math.round(c / r.length * 100) : 0;
+    return `<div class="bar ${x.reveal && x.correct === o ? "ok" : ""}"><div><span>${esc(o)}${x.mode === "rating" ? " sao" : ""}</span><span>${c} (${pc}%)</span></div><i style="width:${pc}%"></i></div>`;
+  }).join("");
+}
+
+onValue(session, s => {
+  d = s.val() || {};
+  const on = Object.keys(d.participants || {}).length, ans = list(d.responses).length;
+  $("sOn").textContent = on; $("sAns").textContent = ans; $("sQ").textContent = all().length;
+  $("sRate").textContent = (on ? Math.min(100, Math.round(ans / on * 100)) : 0) + "%";
+  $("title").textContent = (d.question || "Chưa có câu hỏi") + (d.qid && !d.open ? " (đã khóa)" : "");
+  $("result").innerHTML = d.qid ? chart(d) || "Đang chờ câu trả lời." : "Nhập câu hỏi rồi bấm Phát câu hỏi.";
+  const score = {};
+  all().filter(x => x.mode === "quiz" && (x !== d || d.reveal)).forEach(x => Object.entries(x.responses || {}).forEach(([id, a]) => {
+    score[id] ??= { name: a.name, pts: 0 };
+    if (a.answer === x.correct) score[id].pts += 10;
+  }));
+  $("board").innerHTML = Object.values(score).sort((a, b) => b.pts - a.pts).slice(0, 10).map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${p.pts} điểm</td></tr>`).join("") || "<tr><td>Điểm hiện sau khi công bố đáp án đố vui.</td></tr>";
+  $("hist").innerHTML = Object.entries(d.history || {}).reverse().map(([, x]) => `<details class="card"><summary>${esc(x.question)} (${list(x.responses).length} trả lời)</summary>${chart({ ...x, reveal: true })}</details>`).join("") || "<p>Chưa có câu hỏi cũ.</p>";
+});
+$("csv").onclick = () => {
+  const cell = v => `"${String(v ?? "").replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+  const rows = [["Câu hỏi", "Họ tên", "Trả lời", "Đáp án đúng"]];
+  all().forEach(x => list(x.responses).forEach(a => rows.push([x.question, a.name, [].concat(a.answer).join("; "), x === d ? correct() : x.correct])));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(cell).join(",")).join("\n")], { type: "text/csv" }));
+  link.download = "ket_qua_tuong_tac.csv"; link.click();
+};
+</script></body></html>

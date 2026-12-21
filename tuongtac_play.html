@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tương tác lớp học</title><link rel="stylesheet" href="tuongtac.css"></head>
+<body><div class="play"><h2 id="title">Nhập tên để tham gia</h2><div id="area"></div><p id="msg" role="status"></p></div>
+<script type="module">
+import { $, esc, db, ref, session, onValue, set, onDisconnect } from "./tuongtac_common.js";
+let uid = localStorage.getItem("student_uid");
+if (!uid) localStorage.setItem("student_uid", uid = "user_" + Math.random().toString(36).slice(2, 11));
+let name = localStorage.getItem("student_name"), d = {}, last;
+const me = () => ref(db, "live_session/participants/" + uid);
+const join = () => { onDisconnect(me()).remove(); set(me(), { name }); };
+const send = answer => set(ref(db, "live_session/responses/" + uid), { name, answer })
+  .catch(() => $("msg").textContent = "Chưa gửi được. Hãy thử lại.");
+
+function render() {
+  if (!name) {
+    $("area").innerHTML = `<input id="nm" maxlength="30" placeholder="Họ và tên"><button id="go">Tham gia</button>`;
+    $("go").onclick = () => {
+      name = $("nm").value.trim();
+      if (!name) return;
+      localStorage.setItem("student_name", name); join(); render();
+    };
+    return;
+  }
+  const mine = d.responses?.[uid]?.answer;
+  const key = JSON.stringify([d.qid, d.open, d.reveal, mine]);
+  if (key === last) return;
+  last = key;
+  $("title").textContent = d.question || `Chào ${name}, hãy chờ câu hỏi.`;
+  const area = $("area"); area.innerHTML = "";
+  $("msg").textContent = mine !== undefined ? "Đã gửi: " + [].concat(mine).join(", ") : "";
+  if (d.reveal && d.mode === "quiz") $("msg").textContent = (mine === d.correct ? "Chính xác! " : "Đáp án đúng: ") + d.correct;
+  else if (d.qid && !d.open) $("msg").textContent += " (Đã khóa trả lời)";
+  if (!d.qid || !d.open) return;
+  if (d.mode === "text" || d.mode === "words") {
+    area.innerHTML = `<textarea id="ans" rows="3" maxlength="${d.mode === "words" ? 30 : 300}" placeholder="${d.mode === "words" ? "Một từ hoặc cụm từ ngắn" : "Câu trả lời của bạn"}">${esc(mine)}</textarea><button id="ok">Gửi câu trả lời</button>`;
+    $("ok").onclick = () => $("ans").value.trim() && send($("ans").value.trim());
+    return;
+  }
+  const picked = new Set([].concat(mine ?? []));
+  const add = (label, cls, click) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = cls; b.onclick = () => click(b); area.appendChild(b);
+  };
+  (d.mode === "rating" ? [1, 2, 3, 4, 5] : d.options || []).forEach(o =>
+    add(d.mode === "rating" ? "★".repeat(o) : o, "opt" + (picked.has(o) ? " on" : ""), b => {
+      if (d.mode !== "multi") return send(o);
+      picked.has(o) ? picked.delete(o) : picked.add(o);
+      b.classList.toggle("on");
+    }));
+  if (d.mode === "multi") add("Gửi lựa chọn", "", () => picked.size && send([...picked]));
+}
+onValue(session, s => {
+  d = s.val() || {};
+  if (name && !d.participants?.[uid]) join();
+  render();
+});
+onValue(ref(db, ".info/connected"), s => s.val() && name && join());
+</script></body></html>
