@@ -28,8 +28,14 @@ aside{transition:margin .25s}
   <h2 class="font-semibold text-sm mt-5 mb-2">Danh mục <span id="mlabel" class="font-normal text-slate-500"></span></h2>
   <div id="cats"></div>
   <button class="btn w-full justify-center mt-2" onclick="openCat()"><i data-lucide="folder-plus"></i>Thêm danh mục</button>
-  <h2 class="font-semibold text-sm mt-5 mb-2">Hạn sắp đến</h2>
-  <div id="due" class="space-y-3 text-xs"></div>
+  <h2 class="font-semibold text-sm mt-5 mb-2">Sắp diễn ra</h2>
+  <div id="due" class="space-y-3 text-xs overflow-y-auto pr-2" style="max-height:24rem;scrollbar-width:thin;scrollbar-color:#94a3b8 #f1f5f9"></div>
+  <h2 class="font-semibold text-sm mt-5 mb-2">Đồng bộ Google Sheets</h2>
+  <div class="grid grid-cols-2 gap-2">
+    <button class="btn" onclick="setupSync()"><i data-lucide="settings"></i>Kết nối</button>
+    <button class="btn" onclick="sync(true)"><i data-lucide="refresh-cw"></i>Đồng bộ</button>
+  </div>
+  <p id="syncMsg" class="text-xs text-slate-500 mt-1.5">Chưa kết nối.</p>
   <h2 class="font-semibold text-sm mt-5 mb-2">Sao lưu</h2>
   <div class="grid grid-cols-2 gap-2">
     <button class="btn" onclick="expJSON()"><i data-lucide="download"></i>JSON</button>
@@ -67,12 +73,28 @@ aside{transition:margin .25s}
   <label>Giờ kết thúc<input class="inp" type="time" name="t2"></label>
   <label>Tiết học<input class="inp" name="tiet" placeholder="VD: 6-10"></label>
   <label>Địa điểm / Phòng<input class="inp" name="room"></label>
+  <fieldset class="col-span-2 rounded-xl border border-slate-200 p-3 space-y-3">
+    <legend class="px-1 font-semibold">Lặp lại nội dung này ở ngày khác</legend>
+    <div class="flex gap-2">
+      <input type="date" id="one" class="inp" aria-label="Ngày cần thêm">
+      <button type="button" class="btn shrink-0" onclick="addDate()">Thêm ngày</button>
+    </div>
+    <p class="text-slate-500 text-xs">Hoặc tạo hàng loạt theo thứ trong tuần:</p>
+    <div id="wd" class="flex flex-wrap gap-3"></div>
+    <div class="flex flex-wrap items-end gap-2">
+      <label>Cách mỗi (tuần)<input type="number" id="gap" class="inp !w-28" min="1" max="12" value="1"></label>
+      <label class="flex-1">Đến hết ngày<input type="date" id="until" class="inp"></label>
+      <button type="button" class="btn" onclick="genDates()">Tạo các ngày</button>
+    </div>
+    <div id="chips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
+  </fieldset>
+  <label id="allWrap" class="col-span-2 flex items-center gap-2 rounded-lg bg-blue-50 p-2"><input type="checkbox" id="all"><span id="allText"></span></label>
   <label class="col-span-2">Hạn nộp hồ sơ / đăng ký<input class="inp" type="date" name="due"></label>
   <label class="col-span-2">Ghi chú<textarea class="inp" name="note" rows="3"></textarea></label>
   <div class="col-span-2 flex gap-2 justify-end">
     <button type="button" id="del" class="btn text-red-600 mr-auto">Xóa</button>
     <button type="button" class="btn" onclick="dlg.close()">Hủy</button>
-    <button class="btn pri">Lưu lịch</button>
+    <button id="ok" class="btn pri">Lưu lịch</button>
   </div>
 </form>
 </dialog>
@@ -139,9 +161,11 @@ function seed(){
   return out;
 }
 
-let events, canSave=true;
+let events, canSave=true, sy={}, rev=0, timer, busy=false;
+try{sy=JSON.parse(localStorage.getItem(KEY+'.sync'))||{}}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY+'.sync',JSON.stringify(sy))}catch(e){}};
 try{const c=localStorage.getItem(KEY+'.cats');if(c)CATS=JSON.parse(c);const s=localStorage.getItem(KEY);events=s?JSON.parse(s):seed()}catch(e){events=seed();canSave=false;$('warn').hidden=false}
-function save(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(events));localStorage.setItem(KEY+'.cats',JSON.stringify(CATS))}catch(e){canSave=false;$('warn').hidden=false}}
+function save(mark=true){if(mark){rev++;sy.dirty=true;keep();clearTimeout(timer);timer=setTimeout(sync,1500)}if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(events));localStorage.setItem(KEY+'.cats',JSON.stringify(CATS))}catch(e){canSave=false;$('warn').hidden=false}}
 
 let cur=TODAY.slice(0,7), view='month', on=new Set(Object.keys(CATS));
 const shown=()=>events.filter(e=>on.has(e.cat)).sort((a,b)=>(a.start+(a.tiet?a.tiet.padStart(5,'0'):a.t1)).localeCompare(b.start+(b.tiet?b.tiet.padStart(5,'0'):b.t1)));
@@ -200,7 +224,14 @@ function render(){
   $('mlabel').textContent=`(tháng ${+cur.slice(5)}/${y})`;
   const inM=events.filter(e=>hit(e,cur+'-01',monthEnd(cur)));
   $('cats').innerHTML=Object.entries(CATS).map(([k,[name,c]])=>`<div class="flex items-center gap-1 py-1 text-sm"><label class="flex flex-1 min-w-0 items-center gap-2 cursor-pointer"><input type="checkbox" data-cat="${k}" ${on.has(k)?'checked':''} style="accent-color:${c}"><span class="flex-1">${esc(name)}</span><b class="text-xs rounded-full px-2 text-white" style="background:${c}">${inM.filter(e=>e.cat===k).length}</b></label><button class="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-slate-100" title="Sửa danh mục" aria-label="Sửa danh mục" onclick="openCat('${k}')"><i data-lucide="pencil"></i></button><button class="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-slate-100 disabled:opacity-30" title="Xóa danh mục" aria-label="Xóa danh mục" ${Object.keys(CATS).length<2?'disabled':''} onclick="openCat('${k}',true)"><i data-lucide="trash-2"></i></button></div>`).join('')+`<p class="text-xs text-slate-500 mt-1">Tổng ${inM.length} sự kiện</p>`;
-  $('due').innerHTML=events.filter(e=>e.due>=TODAY).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,4).map(e=>`<button data-id="${esc(e.id)}" class="block w-full text-left rounded-lg bg-slate-50 px-3 py-2.5"><b class="block text-orange-600 mb-1.5">${vn(e.due)} (còn ${diff(TODAY,e.due)} ngày)</b><span class="block leading-relaxed">${esc(e.title)}</span></button>`).join('')||'Không có hạn nào.';
+  const soon=[];
+  events.forEach(e=>{
+    if(e.end>=TODAY)soon.push({e,d:e.start<TODAY?TODAY:e.start,tag:''});
+    if(e.due>=TODAY)soon.push({e,d:e.due,tag:'Hạn đăng ký: '});
+  });
+  const top=$('due').scrollTop;
+  $('due').innerHTML=soon.sort((a,b)=>a.d.localeCompare(b.d)).slice(0,10).map(({e,d,tag})=>`<button data-id="${esc(e.id)}" class="block w-full text-left rounded-lg bg-slate-50 px-3 py-2.5"><b class="block mb-1.5" style="color:${CATS[e.cat][1]}">${vn(d)} (${d===TODAY?'hôm nay':'còn '+diff(TODAY,d)+' ngày'})</b><span class="block leading-relaxed">${tag}${esc(e.title)}</span>${!tag&&(when(e)||e.room)?`<span class="block text-slate-500">${esc([when(e),e.room].filter(Boolean).join(', '))}</span>`:''}</button>`).join('')||'Không có sự kiện sắp tới.';
+  $('due').scrollTop=top;
   $('tabs').innerHTML=[['month','Tháng','calendar'],['gantt','Dòng thời gian','chart-gantt'],['list','Danh sách','list']].map(([k,t,ic])=>`<button class="btn ${view===k?'pri':''}" data-view="${k}"><i data-lucide="${ic}"></i><span class="hidden sm:inline">${t}</span></button>`).join('');
   $('q').hidden=view!=='list';
   $('view').innerHTML=view==='month'?month():view==='gantt'?timeline():agenda();
@@ -211,6 +242,26 @@ const move=n=>{cur=shift(cur,n);render()}, goToday=()=>{cur=TODAY.slice(0,7);ren
 const F=$('frm').elements;
 const opts=skip=>Object.entries(CATS).filter(([k])=>k!==skip).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join('');
 let catId='', catDel=false;
+let extra=[], count=0;
+$('wd').innerHTML=['T2','T3','T4','T5','T6','T7','CN'].map((t,i)=>`<label class="flex items-center gap-1"><input type="checkbox" value="${i}">${t}</label>`).join('');
+const weekday=d=>(D(d).getUTCDay()+6)%7;
+function chips(){
+  extra=[...new Set(extra)].filter(d=>d!==F.start.value).sort();
+  $('chips').innerHTML=extra.map(d=>`<button type="button" data-x="${d}" title="Bỏ ngày này" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs">${['T2','T3','T4','T5','T6','T7','CN'][weekday(d)]} ${vn(d)} ✕</button>`).join('');
+  $('ok').textContent=extra.length?(F.id.value?`Lưu và thêm ${extra.length} buổi`:`Lưu ${extra.length+1} buổi`):'Lưu lịch';
+}
+$('chips').onclick=e=>{const b=e.target.closest('[data-x]');if(b){e.stopPropagation();extra=extra.filter(d=>d!==b.dataset.x);chips()}};
+function addDate(){const d=$('one').value;if(d){extra.push(d);$('one').value='';chips()}}
+function genDates(){
+  const a=F.start.value,b=$('until').value,gap=Math.max(1,parseInt($('gap').value)||1);
+  if(!a||!b||b<=a){alert('Hãy chọn "Đến hết ngày" sau "Từ ngày".');return}
+  if(diff(a,b)>731){alert('Mỗi lần chỉ tạo tối đa trong 2 năm.');return}
+  let days=[...$('wd').querySelectorAll(':checked')].map(x=>+x.value);
+  if(!days.length)days=[weekday(a)];
+  const monday=add(a,-weekday(a));
+  for(let d=add(a,1);d<=b;d=add(d,1))if(days.includes(weekday(d))&&Math.floor(diff(monday,d)/7)%gap===0)extra.push(d);
+  chips();
+}
 function openCat(k='',del=false){
   catId=k;catDel=del;
   $('ctitle').textContent=del?'Xóa danh mục':k?'Sửa danh mục':'Thêm danh mục';
@@ -237,20 +288,31 @@ function openForm(day=TODAY,e){
   ['id','title','cat','start','end','t1','t2','tiet','room','due','note'].forEach(k=>F[k].value=v[k]||'');
   $('ftitle').textContent=e?'Sửa lịch':'Thêm lịch mới';
   $('del').hidden=!e;$('del').textContent='Xóa';
+  extra=[];$('wd').querySelectorAll('input').forEach(x=>x.checked=false);
+  count=e?.series?events.filter(x=>x.series===e.series).length:0;
+  $('allWrap').style.display=count>1?'flex':'none';$('all').checked=false;
+  $('allText').textContent=`Áp dụng sửa/xóa cho cả chuỗi ${count} buổi`;
+  chips();
   $('dlg').showModal();
 }
-F.start.onchange=()=>{if(F.end.value<F.start.value)F.end.value=F.start.value};
+F.start.onchange=()=>{if(F.end.value<F.start.value)F.end.value=F.start.value;chips()};
 $('frm').onsubmit=ev=>{
   ev.preventDefault();
   const v=Object.fromEntries(new FormData($('frm')));
   if(v.end<v.start){alert('Ngày kết thúc phải từ ngày bắt đầu trở đi.');return}
-  v.id=v.id||'u'+Date.now();
+  const old=events.find(e=>e.id===v.id), stamp=Date.now(), whole=$('all').checked&&old?.series;
+  v.id=v.id||'u'+stamp;
+  v.series=old?.series||(extra.length?'s'+stamp:'');
+  if(whole)events.forEach(e=>{if(e.series===v.series)['title','cat','t1','t2','tiet','room','note'].forEach(k=>e[k]=v[k])});
   events=events.filter(e=>e.id!==v.id).concat(v);
+  const len=diff(v.start,v.end), taken=new Set(events.filter(e=>e.series&&e.series===v.series).map(e=>e.start));
+  extra.filter(d=>!taken.has(d)).forEach((d,i)=>events.push({...v,id:`u${stamp}-${i}`,start:d,end:add(d,len),due:''}));
   cur=v.start.slice(0,7);save();$('dlg').close();render();
 };
 $('del').onclick=()=>{
   if($('del').textContent==='Xóa'){$('del').textContent='Bấm lần nữa để xóa';return}
-  events=events.filter(e=>e.id!==F.id.value);save();$('dlg').close();render();
+  const old=events.find(e=>e.id===F.id.value), whole=$('all').checked&&old?.series;
+  events=events.filter(e=>whole?e.series!==old.series:e.id!==F.id.value);save();$('dlg').close();render();
 };
 
 document.addEventListener('click',ev=>{
@@ -264,12 +326,12 @@ $('mSel').innerHTML=Array.from({length:12},(_,i)=>`<option value="${String(i+1).
 $('mSel').onchange=$('ySel').onchange=()=>{cur=$('ySel').value+'-'+$('mSel').value;render()};
 $('q').oninput=()=>{$('view').innerHTML=agenda()};
 
-const COLS=['id','cat','title','start','end','t1','t2','tiet','room','due','note'];
+const COLS=['id','cat','title','start','end','t1','t2','tiet','room','due','note','series'];
 function download(ext,text,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));
   a.download=`sao-luu-lich-${TODAY}.${ext}`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-const HEAD=['Mã','Mã danh mục','Tiêu đề','Từ ngày','Đến ngày','Giờ bắt đầu','Giờ kết thúc','Tiết','Phòng','Hạn nộp','Ghi chú','Tên danh mục','Màu'];
+const HEAD=['Mã','Mã danh mục','Tiêu đề','Từ ngày','Đến ngày','Giờ bắt đầu','Giờ kết thúc','Tiết','Phòng','Hạn nộp','Ghi chú','Mã chuỗi','Tên danh mục','Màu'];
 const ALL=[...COLS,'catName','color'];
 const table=()=>events.map(e=>ALL.map(c=>c==='catName'?CATS[e.cat][0]:c==='color'?CATS[e.cat][1]:e[c]||''));
 const expJSON=()=>download('json',JSON.stringify({cats:CATS,events},null,1),'application/json');
@@ -278,7 +340,7 @@ function expXLSX(){
   if(!window.XLSX){alert('Chưa tải được thư viện Excel. Hãy kiểm tra mạng rồi tải lại trang.');return}
   const wb=XLSX.utils.book_new();
   const sheet=(name,rows,widths)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,name)};
-  sheet('Lịch',[HEAD,...table()],[16,14,44,12,12,11,11,8,18,12,60,22,9]);
+  sheet('Lịch',[HEAD,...table()],[16,14,44,12,12,11,11,8,18,12,60,16,22,9]);
   sheet('Danh mục',[['Mã danh mục','Tên danh mục','Màu'],...Object.entries(CATS).map(([k,v])=>[k,...v])],[16,30,10]);
   XLSX.writeFile(wb,`sao-luu-lich-${TODAY}.xlsx`);
 }
@@ -333,7 +395,62 @@ $('file').onchange=async ev=>{
   ev.target.value='';
 };
 if(innerWidth<768)$('side').classList.add('off');
-save();render();
+save(false);render();
+
+function setupSync(){
+  const url=prompt('Dán URL ứng dụng web (kết thúc bằng /exec). Để trống để ngắt kết nối.',sy.url||'');
+  if(url===null)return;
+  if(!url.trim()){sy={};keep();say('Chưa kết nối.');return}
+  const token=prompt('Mật khẩu (TOKEN) đã đặt trong Code.gs',sy.token||'');
+  if(token===null)return;
+  sy={url:url.trim(),token:token.trim(),dirty:true};keep();sync(true);
+}
+function say(t){$('syncMsg').textContent=t}
+async function call(body){
+  const r=await (await fetch(sy.url,{method:'POST',body:JSON.stringify({token:sy.token,...body})})).json();
+  if(r.error)throw Error(r.error);
+  return r;
+}
+async function push(base){
+  const at=rev;
+  const r=await call({action:'push',base,rows:[HEAD,...table()],cats:[['Mã danh mục','Tên danh mục','Màu'],...Object.entries(CATS).map(([k,v])=>[k,...v])]});
+  if(r.conflict){timer=setTimeout(sync,1000);return}
+  sy.ver=r.ver;sy.dirty=rev!==at;keep();
+  if(sy.dirty)timer=setTimeout(sync,1500);
+}
+function pull(r){
+  const old=CATS;CATS={};
+  r.cats.slice(1).forEach(c=>addCat(c[0],c[1],c[2]));
+  if(!Object.keys(CATS).length)CATS=old;
+  on=new Set(Object.keys(CATS));
+  const head=r.rows[0];
+  events=r.rows.slice(1).map((row,i)=>{
+    const e=Object.fromEntries(COLS.map((k,j)=>[k,fix(k,row[head.indexOf(HEAD[j])])]));
+    e.id=e.id||'g'+Date.now()+'-'+i;e.end=e.end||e.start;
+    if(!Object.hasOwn(CATS,e.cat))e.cat=Object.keys(CATS)[0];
+    return e;
+  }).filter(e=>e.title&&/^\d{4}-\d\d-\d\d$/.test(e.start)&&/^\d{4}-\d\d-\d\d$/.test(e.end));
+  sy.ver=r.ver;sy.dirty=false;keep();save(false);render();
+}
+async function sync(manual){
+  if(!sy.url){if(manual===true)setupSync();return}
+  if(busy)return;
+  busy=true;say('Đang đồng bộ…');
+  try{
+    const at=rev, r=await call({action:'pull'});
+    if(rev!==at){timer=setTimeout(sync,1000);return}
+    if(!r.ver)await push(0);
+    else if(r.ver===sy.ver){if(sy.dirty)await push(r.ver)}
+    else if(!sy.dirty)pull(r);
+    else if(confirm('Dữ liệu trên Google Sheets khác với máy này.\n\nOK: lấy dữ liệu từ Sheets (máy này sẽ tải một bản JSON dự phòng trước).\nHủy: chọn tiếp.')){expJSON();pull(r)}
+    else if(confirm('Ghi đè Google Sheets bằng dữ liệu của máy này?'))await push(r.ver);
+    else{say('Chưa đồng bộ.');return}
+    say('Đã đồng bộ lúc '+new Date().toLocaleTimeString('vi-VN'));
+  }catch(e){say('Lỗi đồng bộ: '+e.message)}
+  finally{busy=false}
+}
+addEventListener('focus',()=>{if(!$('dlg').open)sync()});
+sync();
 </script>
 </body>
 </html>
